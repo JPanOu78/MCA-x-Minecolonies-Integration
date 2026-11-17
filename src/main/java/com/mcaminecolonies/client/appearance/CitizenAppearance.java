@@ -156,20 +156,15 @@ public class CitizenAppearance {
                 }
                 this.skinColor = calculatedColor;
             } else {
-                // Modern pre-colored skin textures (0.png through 4.png) already have RGB(232, 210, 185) built in!
-                // If melanin is <= 0.25F, use clean 0xFFFFFFFF so modern skins are crisp and natural.
-                // If melanin is higher, normalize tint against baseline #E9D4BC so it darkens proportionally without crushing blacks.
-                if (melanin <= 0.25F && infection <= 0.05F) {
-                    this.skinColor = 0xFFFFFFFF;
-                } else {
-                    int cr = (calculatedColor >> 16) & 0xFF;
-                    int cg = (calculatedColor >> 8) & 0xFF;
-                    int cb = calculatedColor & 0xFF;
-                    int nr = Math.min(255, Math.round((cr / 233.0F) * 255.0F));
-                    int ng = Math.min(255, Math.round((cg / 212.0F) * 255.0F));
-                    int nb = Math.min(255, Math.round((cb / 188.0F) * 255.0F));
-                    this.skinColor = 0xFF000000 | (nr << 16) | (ng << 8) | nb;
-                }
+                // Modern pre-colored skin textures (0.png through 4.png) already have RGB(232, 210, 185) built in.
+                // Normalize colormap tint against baseline #E9D4BC so it tints smoothly across fair, tan, bronze, and dark tones.
+                int cr = (calculatedColor >> 16) & 0xFF;
+                int cg = (calculatedColor >> 8) & 0xFF;
+                int cb = calculatedColor & 0xFF;
+                int nr = Math.min(255, Math.round((cr / 233.0F) * 255.0F));
+                int ng = Math.min(255, Math.round((cg / 212.0F) * 255.0F));
+                int nb = Math.min(255, Math.round((cb / 188.0F) * 255.0F));
+                this.skinColor = 0xFF000000 | (nr << 16) | (ng << 8) | nb;
             }
         }
     }

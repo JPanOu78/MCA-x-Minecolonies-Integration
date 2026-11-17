@@ -22,6 +22,11 @@
     - Added Shift-Right Click adoption allowing colony leaders to manually adopt any existing MCA child villager into their colony.
 
 ### Fixed
+- **Citizen Eye Color, Hair Color & Skin Tone Diversity Generation:**
+  - Resolved an issue where citizens exclusively spawned with dark brown/black shades for eyes, hair, and skin.
+  - **Eye Color:** Added `NATURAL_EYE_COLORS` palette (Blue, Sky Blue, Sea Green, Emerald Green, Hazel, Amber, Warm Brown, Deep Brown, Slate Grey, and Violet) and hooked `EyeTextureLayers.applyBrightness()` in `CitizenFaceLayer`, enabling vivid iris illumination and heterogeneous heterochromia eyes.
+  - **Hair Color:** Expanded `NATURAL_HAIR_COLORS` from 7 limited colors (heavily weighted towards brown/black) to 16 diverse natural colors including Pitch Black, Espresso, Walnut, Russet, Ginger, Copper, Strawberry Blonde, Honey Blonde, Nordic Platinum, and Silver.
+  - **Skin Tone (Melanin & Hemoglobin):** Replaced constrained 0.12F-0.27F melanin range with realistic human spectrum distribution (0.05F - 0.85F), allowing citizens to spawn across fair, ivory, rosy, tan, golden, bronze, and rich espresso complexions. Removed the blunt melanin <= 0.25F whiteout clamp in `CitizenAppearance` for smooth, natural skin colormap tinting.
 - **Citizen Clothing Mutating on World Reload:**
   - Resolved an issue where citizen clothing and outfits reset or mutated every time the player exited and re-entered the world.
   - Overrode `randomizeClothes()` and `forceRandomizeClothes()` on `AbstractEntityCitizenMixin` to block MCA's internal random clothing pools from overwriting MineColonies citizens upon reload or state changes.

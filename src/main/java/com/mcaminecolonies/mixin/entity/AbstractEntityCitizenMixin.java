@@ -194,13 +194,13 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
                     this.setHairDye(data.getHairColor());
                 }
 
-                if (data.getEyeColor() != -1) {
+                if (data.getEyeColor() != -1 && data.getEyeColor() != 0) {
                     this.setEyeDye(data.getEyeColor());
                 } else if (this.getEyeDye() == 0) {
                     this.clearEyeDye();
                 }
 
-                if (data.getEyeColorLeft() != -1) {
+                if (data.getEyeColorLeft() != -1 && data.getEyeColorLeft() != 0) {
                     this.setEyeLeftDye(data.getEyeColorLeft());
                 } else if (this.getEyeLeftDye() == 0) {
                     this.clearEyeLeftDye();

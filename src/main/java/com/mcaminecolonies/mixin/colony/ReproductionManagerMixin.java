@@ -75,7 +75,7 @@ public abstract class ReproductionManagerMixin {
                                         childMca.setWidth(Math.max(0.2F, Math.min(0.8F, avgWidth)));
 
                                         // Eye Color & Brightness
-                                        int eye = serverLevel.random.nextBoolean() || partnerMca == null ? parentMca.getEyeColor() : parentMca.getEyeColor();
+                                        int eye = (serverLevel.random.nextBoolean() || partnerMca == null) ? parentMca.getEyeColor() : partnerMca.getEyeColor();
                                         childMca.setEyeColor(eye);
                                         childMca.setEyeColorLeft(eye);
                                         float avgBright = (parentMca.getEyeBrightness() + (partnerMca != null ? partnerMca.getEyeBrightness() : parentMca.getEyeBrightness())) * 0.5F;

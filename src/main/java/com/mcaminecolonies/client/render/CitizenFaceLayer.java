@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.conczin.mca.client.render.layer.FaceLayer;
 import net.conczin.mca.client.resources.EyeTextureLayers;
 import net.conczin.mca.entity.VillagerLike;
+import net.conczin.mca.entity.ai.Genetics;
 import net.conczin.mca.entity.ai.Traits;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -91,9 +92,16 @@ public class CitizenFaceLayer extends FaceLayer<AbstractEntityCitizen, CitizenMC
             }
 
             // 2. PASS 2: IRIS (Colored iris drawn directly on top of sclera)
+            float brightness = 0.5F;
+            if (villager.getGenetics() != null) {
+                float eb = villager.getGenetics().getGene(Genetics.EYE_BRIGHTNESS);
+                if (eb > 0.0F) {
+                    brightness = eb;
+                }
+            }
             if (villager.getTraits() != null && villager.getTraits().hasTrait(Traits.HETEROCHROMIA)) {
-                int leftColor = EyeTextureLayers.getStaticEyeColor(villager, true);
-                int rightColor = EyeTextureLayers.getStaticEyeColor(villager, false);
+                int leftColor = EyeTextureLayers.applyBrightness(EyeTextureLayers.getStaticEyeColor(villager, true), brightness);
+                int rightColor = EyeTextureLayers.applyBrightness(EyeTextureLayers.getStaticEyeColor(villager, false), brightness);
                 ResourceLocation leftIris = resolveEyeLayer(faceSkin, EyeTextureLayers.Layer.IRIS, EyeTextureLayers.Side.LEFT);
                 ResourceLocation rightIris = resolveEyeLayer(faceSkin, EyeTextureLayers.Layer.IRIS, EyeTextureLayers.Side.RIGHT);
                 if (leftIris != null) {
@@ -103,7 +111,7 @@ public class CitizenFaceLayer extends FaceLayer<AbstractEntityCitizen, CitizenMC
                     this.renderModel(poseStack, buffer, packedLight, this.model, rightColor, rightIris, overlay, isVisible, isGlowing);
                 }
             } else {
-                int eyeColor = EyeTextureLayers.getStaticEyeColor(villager, false);
+                int eyeColor = EyeTextureLayers.applyBrightness(EyeTextureLayers.getStaticEyeColor(villager, false), brightness);
                 ResourceLocation irisLoc = resolveEyeLayer(faceSkin, EyeTextureLayers.Layer.IRIS, EyeTextureLayers.Side.FULL);
                 if (irisLoc != null) {
                     this.renderModel(poseStack, buffer, packedLight, this.model, eyeColor, irisLoc, overlay, isVisible, isGlowing);

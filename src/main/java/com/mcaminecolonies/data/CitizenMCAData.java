@@ -53,13 +53,37 @@ public class CitizenMCAData {
 
     public static final int DEFAULT_HAIR_COLOR = 0xFF4A2A18; // Natural Brown
     public static final int[] NATURAL_HAIR_COLORS = {
-        0xFF1E1B1B, // Black
-        0xFF4A2A18, // Dark Brown
-        0xFF835432, // Chestnut Brown
-        0xFFD8A050, // Blonde
-        0xFFB04A26, // Ginger / Red
-        0xFF9E8774, // Ash Brown
-        0xFFE0E0E0  // Platinum / Grey
+        0xFF1A1A1A, // Pitch Black
+        0xFF2B201A, // Espresso / Soft Black
+        0xFF3E2718, // Deep Dark Brown
+        0xFF593A22, // Medium Chestnut Brown
+        0xFF734D2E, // Warm Walnut Brown
+        0xFF8A5A36, // Caramel Brown
+        0xFF8C462E, // Auburn / Russet
+        0xFFB04A26, // Ginger / Classic Red
+        0xFFC65D3B, // Copper Red
+        0xFFD48A54, // Strawberry Blonde
+        0xFFD8A050, // Golden Honey Blonde
+        0xFFE5C158, // Sunny Blonde
+        0xFFF0DA8A, // Light Blonde
+        0xFFF5EEDB, // Platinum / Nordic Blonde
+        0xFF9E8774, // Ash Brown / Taupe
+        0xFFBDBDBD  // Silver / Grey
+    };
+
+    public static final int[] NATURAL_EYE_COLORS = {
+        0xFF2B5279, // Deep Ocean Blue
+        0xFF3E82C2, // Bright Sky Blue
+        0xFF4A9B86, // Aqua / Sea Green
+        0xFF2E7D32, // Emerald Green
+        0xFF558B2F, // Forest Olive Green
+        0xFF8D6E63, // Hazel / Amber
+        0xFFC18D3C, // Golden Amber
+        0xFF5D4037, // Warm Brown
+        0xFF3E2723, // Deep Chocolate Brown
+        0xFF261D1A, // Dark Espresso / Black
+        0xFF607D8B, // Slate Grey / Ice
+        0xFF7E57C2  // Violet (Rare)
     };
 
     public CitizenMCAData() {
@@ -105,6 +129,12 @@ public class CitizenMCAData {
         data.setHairColor(NATURAL_HAIR_COLORS[(seed2 / 13) % NATURAL_HAIR_COLORS.length]);
         data.setClothingIndex((seed2 / 11) % 10);
 
+        // Roll diverse natural eye colors
+        int eyeIdx = Math.abs((seed1 / 19) % NATURAL_EYE_COLORS.length);
+        int eyeColor = NATURAL_EYE_COLORS[eyeIdx];
+        data.setEyeColor(eyeColor);
+        data.setEyeColorLeft(eyeColor);
+
         // Deterministic initial hairstyle selection from MCA HairStyleList
         try {
             net.conczin.mca.resources.HairStyleList hsl = net.conczin.mca.resources.HairStyleList.getInstance();
@@ -130,13 +160,36 @@ public class CitizenMCAData {
         // Rare trait rolls (deterministic from seed)
         if (seed1 % 100 == 0) {
             data.traits.add("mca:albinism");
+            data.setEyeColor(0xFFE8A0A0); // Pink/Red albino eyes
+            data.setEyeColorLeft(0xFFE8A0A0);
         } else if (seed2 % 50 == 0) {
             data.traits.add("mca:heterochromia");
+            int leftEyeIdx = Math.abs((seed2 / 23) % NATURAL_EYE_COLORS.length);
+            if (leftEyeIdx == eyeIdx) {
+                leftEyeIdx = (eyeIdx + 1) % NATURAL_EYE_COLORS.length;
+            }
+            data.setEyeColorLeft(NATURAL_EYE_COLORS[leftEyeIdx]);
         }
 
-        // Generate natural baseline melanin & hemoglobin
-        float naturalMelanin = 0.12F + ((seed1 % 100) / 100.0F) * 0.15F; // range 0.12F to 0.27F
-        float naturalHemoglobin = 0.10F + ((seed2 % 100) / 100.0F) * 0.12F; // range 0.10F to 0.22F
+        // Generate realistic diverse melanin (0.05F to 0.85F) and hemoglobin (0.10F to 0.45F)
+        int melRoll = Math.abs((seed1 / 3) % 100);
+        float naturalMelanin;
+        if (melRoll < 35) {
+            // Fair / Ivory / Light (35% chance)
+            naturalMelanin = 0.05F + (melRoll / 35.0F) * 0.20F; // 0.05 - 0.25
+        } else if (melRoll < 65) {
+            // Warm Tan / Olive / Golden (30% chance)
+            naturalMelanin = 0.25F + ((melRoll - 35) / 30.0F) * 0.25F; // 0.25 - 0.50
+        } else if (melRoll < 85) {
+            // Bronze / Caramel / Warm Brown (20% chance)
+            naturalMelanin = 0.50F + ((melRoll - 65) / 20.0F) * 0.20F; // 0.50 - 0.70
+        } else {
+            // Deep Brown / Dark Espresso (15% chance)
+            naturalMelanin = 0.70F + ((melRoll - 85) / 15.0F) * 0.18F; // 0.70 - 0.88
+        }
+
+        int heRoll = Math.abs((seed2 / 3) % 100);
+        float naturalHemoglobin = 0.10F + (heRoll / 100.0F) * 0.35F; // 0.10 to 0.45 (natural flush / undertones)
         data.setMelanin(naturalMelanin);
         data.setHemoglobin(naturalHemoglobin);
 
@@ -216,8 +269,18 @@ public class CitizenMCAData {
         if (tag.contains("SkinDye")) data.skinDye = tag.getInt("SkinDye");
         if (tag.contains("HairStyle")) data.hairStyle = tag.getString("HairStyle");
         if (tag.contains("ClothingLocked")) data.clothingLocked = tag.getBoolean("ClothingLocked");
-        if (tag.contains("EyeColor", 99)) data.eyeColor = tag.getInt("EyeColor");
-        if (tag.contains("EyeColorLeft", 99)) data.eyeColorLeft = tag.getInt("EyeColorLeft");
+        if (tag.contains("EyeColor", 99)) {
+            data.eyeColor = tag.getInt("EyeColor");
+        } else {
+            long lsb = fallbackUuid != null ? fallbackUuid.getLeastSignificantBits() : 0L;
+            int seed1 = (int) Math.abs(lsb % 1000000007L);
+            data.eyeColor = NATURAL_EYE_COLORS[Math.abs((seed1 / 19) % NATURAL_EYE_COLORS.length)];
+        }
+        if (tag.contains("EyeColorLeft", 99)) {
+            data.eyeColorLeft = tag.getInt("EyeColorLeft");
+        } else {
+            data.eyeColorLeft = data.eyeColor;
+        }
         if (tag.contains("Breast", 99)) data.breast = tag.getFloat("Breast");
         if (tag.contains("Size", 99)) data.size = tag.getFloat("Size");
         if (tag.contains("Width", 99)) data.width = tag.getFloat("Width");
