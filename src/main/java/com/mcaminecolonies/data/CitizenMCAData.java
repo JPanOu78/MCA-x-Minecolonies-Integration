@@ -83,17 +83,20 @@ public class CitizenMCAData {
         CitizenMCAData data = new CitizenMCAData();
         data.setFemale(isFemale);
 
+        long lsb = uuid != null ? uuid.getLeastSignificantBits() : 0L;
+        long msb = uuid != null ? uuid.getMostSignificantBits() : 0L;
         int seed1;
         int seed2;
-        if (citizenId > 0) {
+        if (lsb != 0L || msb != 0L) {
+            seed1 = (int) Math.abs(lsb % 1000000007L);
+            seed2 = (int) Math.abs(msb % 1000000009L);
+        } else if (citizenId > 0) {
             long seed = ((long) colonyId * 31L + (long) citizenId) * 0x5DEECE66DL + 0xBL;
             seed1 = (int) Math.abs((seed ^ (seed >>> 16)) % 1000000007L);
             seed2 = (int) Math.abs((seed ^ (seed >>> 32)) % 1000000009L);
         } else {
-            long lsb = uuid != null ? uuid.getLeastSignificantBits() : 0L;
-            long msb = uuid != null ? uuid.getMostSignificantBits() : 0L;
-            seed1 = (int) Math.abs(lsb % 1000000007L);
-            seed2 = (int) Math.abs(msb % 1000000009L);
+            seed1 = 0;
+            seed2 = 0;
         }
 
         data.setSkinIndex(seed1 % 5);
@@ -245,7 +248,11 @@ public class CitizenMCAData {
             data.melanin = 0.12F + ((seed1 % 100) / 100.0F) * 0.15F;
             data.hemoglobin = 0.10F + ((seed2 % 100) / 100.0F) * 0.12F;
         }
-        if (tag.contains("CustomClothes")) data.customClothes = tag.getString("CustomClothes");
+        if (tag.contains("CustomClothes")) {
+            data.customClothes = tag.getString("CustomClothes");
+        } else if (tag.contains("Clothes") && tag.getString("Clothes").contains("/clothing/")) {
+            data.customClothes = tag.getString("Clothes");
+        }
         if (tag.contains("CustomHair")) data.customHair = tag.getString("CustomHair");
         data.personality = tag.contains("Personality") ? tag.getString("Personality") : "friendly";
         data.hearts = tag.contains("Hearts") ? tag.getInt("Hearts") : 0;

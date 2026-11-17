@@ -298,6 +298,16 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
     }
 
     @Override
+    public void randomizeClothes() {
+        // Prevent MCA from randomly mutating citizen clothes on reload or state transition
+    }
+
+    @Override
+    public void forceRandomizeClothes() {
+        // Prevent MCA from randomly mutating citizen clothes on reload or state transition
+    }
+
+    @Override
     public void randomizeHair() {
         AbstractEntityCitizen citizen = (AbstractEntityCitizen) (Object) this;
         CitizenMCAData data = CitizenMCAManager.getData(citizen);
@@ -329,7 +339,6 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             return;
         }
         this.randomizeSkin();
-        this.randomizeClothes();
         this.randomizeHair();
     }
 
@@ -343,7 +352,9 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
         }
         CitizenMCAData data = CitizenMCAManager.getData((AbstractEntityCitizen) (Object) this);
         if (data != null) {
-            data.setClothingLocked(this.isClothingLocked());
+            boolean locked = this.isClothingLocked() || data.isClothingLocked();
+            data.setClothingLocked(locked);
+            this.setClothingLocked(locked);
             if (this.getEyeDye() != 0) data.setEyeColor(this.getEyeDye());
             if (this.getEyeLeftDye() != 0) data.setEyeColorLeft(this.getEyeLeftDye());
             if (this.mcaminecolonies$mcaBrain != null) {
@@ -364,6 +375,14 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             CompoundTag nbt = data.toNbt();
             tag.put("MCAData", nbt);
             tag.put("MCAColoniesData", nbt);
+            tag.putInt("ClothingIndex", data.getClothingIndex());
+            tag.putBoolean("ClothingLocked", locked);
+            if (data.getCustomClothes() != null && !data.getCustomClothes().isEmpty()) {
+                tag.putString("Clothes", data.getCustomClothes());
+                tag.putString("CustomClothes", data.getCustomClothes());
+            } else if (this.getClothes() != null && !this.getClothes().isEmpty()) {
+                tag.putString("Clothes", this.getClothes());
+            }
             if (data.getCustomSkin() != null) tag.putString("Skin", data.getCustomSkin());
             tag.putInt("SkinDye", data.getSkinDye());
             tag.putInt("SkinColor", data.getSkinDye());
@@ -475,9 +494,19 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             }
         }
 
-        if (tag.contains("Clothes", 8)) {
+        if (tag.contains("ClothingIndex", 99)) {
+            data.setClothingIndex(tag.getInt("ClothingIndex"));
+        }
+        if (tag.contains("CustomClothes", 8)) {
+            String cc = tag.getString("CustomClothes");
+            data.setCustomClothes(cc);
+            this.setClothes(cc);
+        } else if (tag.contains("Clothes", 8)) {
             String clothes = tag.getString("Clothes");
             this.setClothes(clothes);
+            if (data.isCustomized() || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
+                data.setCustomClothes(clothes);
+            }
         }
         if (tag.contains("Hair", 8)) {
             String hair = tag.getString("Hair");

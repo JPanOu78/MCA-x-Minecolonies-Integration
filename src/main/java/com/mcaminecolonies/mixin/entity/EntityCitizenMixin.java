@@ -70,14 +70,24 @@ public abstract class EntityCitizenMixin {
             if (vl.getSkin() != null && !vl.getSkin().isEmpty()) {
                 tag.putString("Skin", vl.getSkin());
             }
-            if (vl.getClothes() != null && !vl.getClothes().isEmpty()) {
+            AbstractEntityCitizen cit = (ent instanceof AbstractEntityCitizen c) ? c : null;
+            CitizenMCAData cData = (cit != null) ? CitizenMCAManager.getData(cit) : null;
+
+            boolean locked = vl.isClothingLocked() || (cData != null && cData.isClothingLocked());
+            tag.putBoolean("ClothingLocked", locked);
+            if (cData != null) {
+                tag.putInt("ClothingIndex", cData.getClothingIndex());
+            }
+
+            if (cData != null && cData.getCustomClothes() != null && !cData.getCustomClothes().isEmpty()) {
+                tag.putString("Clothes", cData.getCustomClothes());
+                tag.putString("CustomClothes", cData.getCustomClothes());
+            } else if (vl.getClothes() != null && !vl.getClothes().isEmpty()) {
                 tag.putString("Clothes", vl.getClothes());
             }
             if (vl.getHair() != null && !vl.getHair().isEmpty()) {
                 tag.putString("Hair", vl.getHair());
             }
-            AbstractEntityCitizen cit = (ent instanceof AbstractEntityCitizen c) ? c : null;
-            CitizenMCAData cData = (cit != null) ? CitizenMCAManager.getData(cit) : null;
             String hStyle = vl.getHairStyleId();
             if ((hStyle == null || hStyle.isEmpty()) && cData != null) {
                 hStyle = cData.getHairStyle();
@@ -167,9 +177,24 @@ public abstract class EntityCitizenMixin {
                         String skin = tag.getString("Skin");
                         vl.setSkin(skin);
                     }
-                    if (tag.contains("Clothes", 8)) {
+                    if (tag.contains("ClothingIndex", 99)) {
+                        data.setClothingIndex(tag.getInt("ClothingIndex"));
+                    }
+                    if (tag.contains("ClothingLocked")) {
+                        boolean cl = tag.getBoolean("ClothingLocked");
+                        data.setClothingLocked(cl);
+                        vl.setClothingLocked(cl);
+                    }
+                    if (tag.contains("CustomClothes", 8)) {
+                        String cc = tag.getString("CustomClothes");
+                        data.setCustomClothes(cc);
+                        vl.setClothes(cc);
+                    } else if (tag.contains("Clothes", 8)) {
                         String clothes = tag.getString("Clothes");
                         vl.setClothes(clothes);
+                        if (data.isCustomized() || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
+                            data.setCustomClothes(clothes);
+                        }
                     }
 
                     if (tag.contains("Hair", 8)) {

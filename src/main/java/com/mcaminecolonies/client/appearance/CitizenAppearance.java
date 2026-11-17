@@ -92,13 +92,21 @@ public class CitizenAppearance {
         this.skinIndex = vSkinIndex;
         this.faceIndex = vFaceIndex;
         this.hairIndex = data.getHairIndex();
-        this.clothingIndex = data.getClothingIndex();
+        this.clothingIndex = (data != null) ? data.getClothingIndex() : 0;
 
-        this.customSkin = (data.getCustomSkin() != null && !data.getCustomSkin().isEmpty()) ? data.getCustomSkin() : null;
-        this.customClothes = (data.isCustomized() && data.getCustomClothes() != null && !data.getCustomClothes().isEmpty() && !data.getCustomClothes().contains("/baby/")) ? data.getCustomClothes() : null;
-        this.customHair = (data.isCustomized() && data.getCustomHair() != null && !data.getCustomHair().isEmpty()) ? data.getCustomHair() : null;
+        this.customSkin = (data != null && data.getCustomSkin() != null && !data.getCustomSkin().isEmpty()) ? data.getCustomSkin() : null;
+
+        String resolvedCustomClothes = null;
+        if (data != null && data.getCustomClothes() != null && !data.getCustomClothes().isEmpty() && !data.getCustomClothes().contains("/baby/")) {
+            resolvedCustomClothes = data.getCustomClothes();
+        } else if (vClothes != null && !vClothes.isEmpty() && !vClothes.equals("none") && !vClothes.contains("/baby/")) {
+            resolvedCustomClothes = vClothes;
+        }
+        this.customClothes = resolvedCustomClothes;
+
+        this.customHair = (data != null && data.getCustomHair() != null && !data.getCustomHair().isEmpty()) ? data.getCustomHair() : null;
         this.hairStyleId = (data != null) ? data.resolveHairStyle(this.isFemale) : null;
-        this.clothingLocked = (data != null) && data.isClothingLocked();
+        this.clothingLocked = (data != null && data.isClothingLocked()) || (citizen instanceof VillagerLike<?> vl && vl.isClothingLocked());
         this.eyeColor = (data != null) ? data.getEyeColor() : -1;
         this.eyeColorLeft = (data != null) ? data.getEyeColorLeft() : -1;
         this.breast = (data != null) ? data.getBreast() : 0.5F;

@@ -22,6 +22,12 @@
     - Added Shift-Right Click adoption allowing colony leaders to manually adopt any existing MCA child villager into their colony.
 
 ### Fixed
+- **Citizen Clothing Mutating on World Reload:**
+  - Resolved an issue where citizen clothing and outfits reset or mutated every time the player exited and re-entered the world.
+  - Overrode `randomizeClothes()` and `forceRandomizeClothes()` on `AbstractEntityCitizenMixin` to block MCA's internal random clothing pools from overwriting MineColonies citizens upon reload or state changes.
+  - Added full synchronization and serialization for `ClothingIndex`, `ClothingLocked`, and `CustomClothes` in entity root NBT data and `CitizenMCAData`.
+  - Fixed `CitizenAppearance` so that customized or entity-assigned outfits (`vClothes`) are respected directly without requiring manual editor flag overrides.
+  - Corrected deterministic seed generation in `CitizenMCAData.createDefault` to consistently use immutable entity `UUID`s, eliminating desync jumps between initial client tick and subsequent entity sync packets.
 - **Hair Color & Hairstyle Mutating on World Reload:**
   - Resolved an issue where citizen hairstyles and hair colors randomized every time the player exited and re-entered the world.
   - Fixed an overwrite in `EntityCitizenMixin.addAdditionalSaveData` where `vl.getHairDye()` was saving 0 (for undyed natural hair) over persistent `CitizenMCAData` hair colors.
