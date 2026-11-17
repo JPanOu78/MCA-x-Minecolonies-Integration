@@ -1,6 +1,6 @@
 # Changelog - MCA x Minecolonies
 
-## [1.0.4] - Full MCA Parity, Spasm Fix & Appearance Persistence
+## [1.0.3] - Full MCA Parity, Spasm Fix & Appearance Persistence
 
 ### Added
 - **Full MCA Reborn Field & Genetic Parity:**
@@ -47,16 +47,6 @@
   - Added full `HairStyle` persistence and serialization to `CitizenMCAData`, synchronizing MCA's layered hair styles directly into MineColonies colony data (`colony_X.dat`) and entity data packets.
   - Implemented deterministic fallback hairstyle resolution (`resolveHairStyle`) mapped from persistent seeds so legacy citizens without explicit hairstyles retain consistent styles across game sessions.
   - Enhanced Comb & Shears interaction to cycle through modern MCA layered hairstyles in addition to classic hair variants.
-- **Citizen Arm & Torso Spasming / Jittering:**
-  - Resolved an issue where non-guard citizens (such as Builders, Crafters, or citizens waiting at their hut blocks with active work requests) suffered from violent, continuous arm and torso twitches/spasms.
-  - Removed artificial sine wave oscillation previously injected into `model.attackTime` whenever MineColonies synced `"working"` render metadata.
-  - Restored authentic Minecraft swing animations driven directly by entity actions (`entity.getAttackAnim(partialTicks)`), allowing smooth swings when workers physically interact or swing tools.
-- **Client Rendering Performance:**
-  - Removed redundant per-frame guard detection string checks and held item inspections during the client render pass.
-
-## [1.0.3] - Citizen Face & Appearance Persistence Fix
-
-### Fixed
 - **Citizen Face Mutating on Game Reload:**
   - Fixed a critical calculation bug where `Genetics.FACE` was divided by `22.0F` instead of `11.0F` during initialization, causing the citizen's face index to be halved on every game save/load cycle until collapsing to face 0.
   - Corrected face index clamping in `CitizenMCAData` from modulo 22 to modulo 11, matching MCA's 11 face variants (`0.png` through `10.png`).
@@ -66,9 +56,12 @@
 - **Save/Load NBT Tag Synchronization:**
   - Unified `MCAData` and `MCAColoniesData` tag serialization and deserialization across `AbstractEntityCitizenMixin` and `EntityCitizenMixin`.
   - Restored saved appearance data prior to calling `initMCA()`, preventing newly loaded entities from regenerating randomized default traits.
-- **Genetics & Skin Tone Consistency:**
-  - Synchronized `Genetics.MELANIN` and `Genetics.HEMOGLOBIN` from `CitizenMCAData` to prevent random skin tone shifts on game restart.
-  - Made fallback appearance generation deterministic using `colonyId` and `citizenId` seeds.
+- **Citizen Arm & Torso Spasming / Jittering:**
+  - Resolved an issue where non-guard citizens (such as Builders, Crafters, or citizens waiting at their hut blocks with active work requests) suffered from violent, continuous arm and torso twitches/spasms.
+  - Removed artificial sine wave oscillation previously injected into `model.attackTime` whenever MineColonies synced `"working"` render metadata.
+  - Restored authentic Minecraft swing animations driven directly by entity actions (`entity.getAttackAnim(partialTicks)`), allowing smooth swings when workers physically interact or swing tools.
+- **Client Rendering Performance:**
+  - Removed redundant per-frame guard detection string checks and held item inspections during the client render pass.
 
 ## [1.0.2] - Cross-Mod Job Appearance & Compatibility Update
 
