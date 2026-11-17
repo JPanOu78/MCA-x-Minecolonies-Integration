@@ -100,10 +100,14 @@ public class CitizenMCAData {
     }
 
     public static CitizenMCAData createDefault(UUID uuid, boolean isFemale, boolean isChild) {
-        return createDefault(uuid, 0, 0, isFemale, isChild);
+        return createDefault(uuid, 0, 0, isFemale, isChild, null, null);
     }
 
     public static CitizenMCAData createDefault(UUID uuid, int colonyId, int citizenId, boolean isFemale, boolean isChild) {
+        return createDefault(uuid, colonyId, citizenId, isFemale, isChild, null, null);
+    }
+
+    public static CitizenMCAData createDefault(UUID uuid, int colonyId, int citizenId, boolean isFemale, boolean isChild, Float biomeTemp, Float altitudeMod) {
         CitizenMCAData data = new CitizenMCAData();
         data.setFemale(isFemale);
 
@@ -171,25 +175,41 @@ public class CitizenMCAData {
             data.setEyeColorLeft(NATURAL_EYE_COLORS[leftEyeIdx]);
         }
 
-        // Generate realistic diverse melanin (0.05F to 0.85F) and hemoglobin (0.10F to 0.45F)
-        int melRoll = Math.abs((seed1 / 3) % 100);
+        // Generate melanin and hemoglobin adapted to biome temperature & altitude matching authentic MCA genetics
         float naturalMelanin;
-        if (melRoll < 35) {
-            // Fair / Ivory / Light (35% chance)
-            naturalMelanin = 0.05F + (melRoll / 35.0F) * 0.20F; // 0.05 - 0.25
-        } else if (melRoll < 65) {
-            // Warm Tan / Olive / Golden (30% chance)
-            naturalMelanin = 0.25F + ((melRoll - 35) / 30.0F) * 0.25F; // 0.25 - 0.50
-        } else if (melRoll < 85) {
-            // Bronze / Caramel / Warm Brown (20% chance)
-            naturalMelanin = 0.50F + ((melRoll - 65) / 20.0F) * 0.20F; // 0.50 - 0.70
-        } else {
-            // Deep Brown / Dark Espresso (15% chance)
-            naturalMelanin = 0.70F + ((melRoll - 85) / 15.0F) * 0.18F; // 0.70 - 0.88
-        }
+        float naturalHemoglobin;
+        if (biomeTemp != null) {
+            float temp = biomeTemp;
+            // Authentic MCA immigrant chance (~15%): travellers from diverse climates spawn across all colonies
+            if ((seed1 % 100) < 15) {
+                temp = ((seed2 % 100) / 100.0F) * 2.0F - 0.5F;
+            }
+            // MCA temperatureBaseRandom: (random - 0.5) * 0.35 + temp * 0.4 + 0.1
+            float rnd1 = (((seed1 / 7) % 100) / 100.0F - 0.5F) * 0.35F;
+            float base = rnd1 + temp * 0.4F + 0.1F;
+            float alt = altitudeMod != null ? altitudeMod : 0.0F;
 
-        int heRoll = Math.abs((seed2 / 3) % 100);
-        float naturalHemoglobin = 0.10F + (heRoll / 100.0F) * 0.35F; // 0.10 to 0.45 (natural flush / undertones)
+            naturalMelanin = Math.clamp(base - alt * 0.2F, 0.05F, 0.88F);
+            naturalHemoglobin = Math.clamp(base * 0.5F + alt * 0.5F, 0.10F, 0.45F);
+        } else {
+            // Seed-based diverse human distribution fallback when biome is not available
+            int melRoll = Math.abs((seed1 / 3) % 100);
+            if (melRoll < 35) {
+                // Fair / Ivory / Light (35% chance)
+                naturalMelanin = 0.05F + (melRoll / 35.0F) * 0.20F; // 0.05 - 0.25
+            } else if (melRoll < 65) {
+                // Warm Tan / Olive / Golden (30% chance)
+                naturalMelanin = 0.25F + ((melRoll - 35) / 30.0F) * 0.25F; // 0.25 - 0.50
+            } else if (melRoll < 85) {
+                // Bronze / Caramel / Warm Brown (20% chance)
+                naturalMelanin = 0.50F + ((melRoll - 65) / 20.0F) * 0.20F; // 0.50 - 0.70
+            } else {
+                // Deep Brown / Dark Espresso (15% chance)
+                naturalMelanin = 0.70F + ((melRoll - 85) / 15.0F) * 0.18F; // 0.70 - 0.88
+            }
+            int heRoll = Math.abs((seed2 / 3) % 100);
+            naturalHemoglobin = 0.10F + (heRoll / 100.0F) * 0.35F; // 0.10 to 0.45
+        }
         data.setMelanin(naturalMelanin);
         data.setHemoglobin(naturalHemoglobin);
 

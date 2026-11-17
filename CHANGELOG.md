@@ -26,6 +26,12 @@
   - Resolved an issue where citizens exclusively spawned with dark brown/black shades for eyes, hair, and skin.
   - **Eye Color:** Added `NATURAL_EYE_COLORS` palette (Blue, Sky Blue, Sea Green, Emerald Green, Hazel, Amber, Warm Brown, Deep Brown, Slate Grey, and Violet) and hooked `EyeTextureLayers.applyBrightness()` in `CitizenFaceLayer`, enabling vivid iris illumination and heterogeneous heterochromia eyes.
   - **Hair Color:** Expanded `NATURAL_HAIR_COLORS` from 7 limited colors (heavily weighted towards brown/black) to 16 diverse natural colors including Pitch Black, Espresso, Walnut, Russet, Ginger, Copper, Strawberry Blonde, Honey Blonde, Nordic Platinum, and Silver.
+  - **Biome-Adaptive Skin Tones (MCA Parity):** Integrated authentic MCA Reborn biome temperature and altitude genetic calculations into `CitizenMCAData.createDefault` and `CitizenMCAManager.getData`:
+    - Citizens born or spawning in cold climates (Snowy Plains, Taiga, Frozen Peaks) adapt fair, rosy, and ivory skin tones.
+    - Citizens born or spawning in temperate biomes (Plains, Forest, Meadow) adapt warm peach, tan, and golden olive tones.
+    - Citizens born or spawning in hot biomes (Desert, Savanna, Badlands, Jungle) adapt rich bronze, caramel, and deep espresso tones.
+    - High mountain altitudes naturally reduce melanin and enhance hemoglobin for flushed high-altitude complexions.
+    - Incorporates MCA's ~15% immigrant genetics roll so travelers and immigrants from foreign climates naturally settle in any colony regardless of regional climate.
   - **Skin Tone (Melanin & Hemoglobin):** Replaced constrained 0.12F-0.27F melanin range with realistic human spectrum distribution (0.05F - 0.85F), allowing citizens to spawn across fair, ivory, rosy, tan, golden, bronze, and rich espresso complexions. Removed the blunt melanin <= 0.25F whiteout clamp in `CitizenAppearance` for smooth, natural skin colormap tinting.
 - **Citizen Clothing Mutating on World Reload:**
   - Resolved an issue where citizen clothing and outfits reset or mutated every time the player exited and re-entered the world.

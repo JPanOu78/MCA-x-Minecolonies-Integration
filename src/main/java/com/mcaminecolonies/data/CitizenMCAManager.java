@@ -100,7 +100,16 @@ public class CitizenMCAManager {
             }
         } catch (Exception ignored) {
         }
-        CitizenMCAData def = CitizenMCAData.createDefault(citizen.getUUID(), colonyId, citizenId, citizen.isFemale(), citizen.isBaby());
+        Float biomeTemp = null;
+        Float altitudeMod = null;
+        try {
+            if (citizen.level() != null && citizen.blockPosition() != null) {
+                biomeTemp = citizen.level().getBiome(citizen.blockPosition()).value().getBaseTemperature();
+                altitudeMod = (citizen.blockPosition().getY() - citizen.level().getSeaLevel()) / 128.0F;
+            }
+        } catch (Exception ignored) {
+        }
+        CitizenMCAData def = CitizenMCAData.createDefault(citizen.getUUID(), colonyId, citizenId, citizen.isFemale(), citizen.isBaby(), biomeTemp, altitudeMod);
         def.resolveHairStyle(citizen.isFemale());
         return def;
     }

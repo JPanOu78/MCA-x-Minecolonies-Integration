@@ -113,9 +113,13 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
                 this.mcaminecolonies$genetics.setGene(Genetics.FACE, (data.getFaceIndex() + 0.5F) / 11.0F);
                 if (data.getMelanin() > 0.0F) {
                     this.mcaminecolonies$genetics.setGene(Genetics.MELANIN, data.getMelanin());
+                } else if (this.mcaminecolonies$genetics.getGene(Genetics.MELANIN) > 0.0F) {
+                    data.setMelanin(this.mcaminecolonies$genetics.getGene(Genetics.MELANIN));
                 }
                 if (data.getHemoglobin() > 0.0F) {
                     this.mcaminecolonies$genetics.setGene(Genetics.HEMOGLOBIN, data.getHemoglobin());
+                } else if (this.mcaminecolonies$genetics.getGene(Genetics.HEMOGLOBIN) > 0.0F) {
+                    data.setHemoglobin(this.mcaminecolonies$genetics.getGene(Genetics.HEMOGLOBIN));
                 }
                 this.mcaminecolonies$genetics.setGene(Genetics.BREAST, data.getBreast());
                 this.mcaminecolonies$genetics.setGene(Genetics.SIZE, data.getSize());
