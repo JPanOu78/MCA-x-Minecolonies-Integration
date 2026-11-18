@@ -285,7 +285,14 @@ public class CitizenMCAData {
         data.faceIndex = tag.getInt("FaceIndex");
         data.hairColor = tag.contains("HairColor") ? tag.getInt("HairColor") : DEFAULT_HAIR_COLOR;
         data.clothingIndex = tag.getInt("ClothingIndex");
-        if (tag.contains("CustomSkin")) data.customSkin = tag.getString("CustomSkin");
+        if (tag.contains("CustomSkin")) {
+            data.customSkin = tag.getString("CustomSkin");
+        } else if (tag.contains("Skin", 8)) {
+            String s = tag.getString("Skin");
+            if (s.startsWith("immersive_library:") || s.contains("/skin/")) {
+                data.customSkin = s;
+            }
+        }
         if (tag.contains("SkinDye")) data.skinDye = tag.getInt("SkinDye");
         if (tag.contains("HairStyle")) data.hairStyle = tag.getString("HairStyle");
         if (tag.contains("ClothingLocked")) data.clothingLocked = tag.getBoolean("ClothingLocked");
@@ -333,10 +340,17 @@ public class CitizenMCAData {
         }
         if (tag.contains("CustomClothes")) {
             data.customClothes = tag.getString("CustomClothes");
-        } else if (tag.contains("Clothes") && tag.getString("Clothes").contains("/clothing/")) {
+        } else if (tag.contains("Clothes") && (tag.getString("Clothes").contains("/clothing/") || tag.getString("Clothes").startsWith("immersive_library:"))) {
             data.customClothes = tag.getString("Clothes");
         }
-        if (tag.contains("CustomHair")) data.customHair = tag.getString("CustomHair");
+        if (tag.contains("CustomHair")) {
+            data.customHair = tag.getString("CustomHair");
+        } else if (tag.contains("Hair", 8)) {
+            String h = tag.getString("Hair");
+            if (h.startsWith("immersive_library:") || h.contains("/hair/")) {
+                data.customHair = h;
+            }
+        }
         data.personality = tag.contains("Personality") ? tag.getString("Personality") : "friendly";
         data.hearts = tag.contains("Hearts") ? tag.getInt("Hearts") : 0;
         data.fatigue = tag.contains("Fatigue") ? tag.getInt("Fatigue") : 0;

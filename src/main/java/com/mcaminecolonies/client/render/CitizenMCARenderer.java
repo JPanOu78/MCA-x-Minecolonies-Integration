@@ -59,6 +59,9 @@ public class CitizenMCARenderer {
 
     public static boolean textureExists(ResourceLocation loc) {
         if (loc == null) return false;
+        if (loc.getNamespace().equals("immersive_library")) {
+            return true;
+        }
         return TEXTURE_EXISTS_CACHE.computeIfAbsent(loc, key -> {
             try {
                 return Minecraft.getInstance().getResourceManager().getResource(key).isPresent();
@@ -311,6 +314,13 @@ public class CitizenMCARenderer {
     private static ResourceLocation resolveHairResource(String path) {
         if (path == null || path.isBlank() || path.equals("none")) return null;
         try {
+            if (path.startsWith("immersive_library:")) {
+                try {
+                    int id = Integer.parseInt(path.substring("immersive_library:".length()));
+                    return net.conczin.mca.client.gui.immersive_library.SkinCache.getTextureIdentifier(id);
+                } catch (Exception ignored) {
+                }
+            }
             if (path.contains(":")) {
                 return ResourceLocation.parse(path);
             }

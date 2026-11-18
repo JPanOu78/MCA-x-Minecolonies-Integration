@@ -176,6 +176,10 @@ public abstract class EntityCitizenMixin {
                     if (tag.contains("Skin", 8)) {
                         String skin = tag.getString("Skin");
                         vl.setSkin(skin);
+                        if (skin.startsWith("immersive_library:") || skin.contains("/skin/")) {
+                            data.setCustomSkin(skin);
+                            data.setCustomized(true);
+                        }
                     }
                     if (tag.contains("ClothingIndex", 99)) {
                         data.setClothingIndex(tag.getInt("ClothingIndex"));
@@ -192,14 +196,21 @@ public abstract class EntityCitizenMixin {
                     } else if (tag.contains("Clothes", 8)) {
                         String clothes = tag.getString("Clothes");
                         vl.setClothes(clothes);
-                        if (data.isCustomized() || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
+                        if (data.isCustomized() || clothes.startsWith("immersive_library:") || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
                             data.setCustomClothes(clothes);
+                            if (clothes.startsWith("immersive_library:")) {
+                                data.setCustomized(true);
+                            }
                         }
                     }
 
                     if (tag.contains("Hair", 8)) {
                         String hair = tag.getString("Hair");
                         vl.setHair(hair);
+                        if (hair.startsWith("immersive_library:") || hair.contains("/hair/")) {
+                            data.setCustomHair(hair);
+                            data.setCustomized(true);
+                        }
                     }
                     if (tag.contains("HairStyle", 8)) {
                         String style = tag.getString("HairStyle");
@@ -211,6 +222,10 @@ public abstract class EntityCitizenMixin {
                                 vl.setHairStyle(hs);
                             }
                         } catch (Exception ignored) {
+                        }
+                        if (style.endsWith(".png") || style.startsWith("immersive_library:")) {
+                            data.setCustomHair(style);
+                            data.setCustomized(true);
                         }
                     }
 

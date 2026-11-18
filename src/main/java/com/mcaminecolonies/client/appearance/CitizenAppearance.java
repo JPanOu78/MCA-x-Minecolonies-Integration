@@ -61,9 +61,11 @@ public class CitizenAppearance {
         float hemoglobin = data.getHemoglobin();
         float infection = 0.0F;
 
+        String vSkin = null;
         if (citizen instanceof VillagerLike<?> vl) {
             vClothes = vl.getClothes();
             vHair = vl.getHair();
+            vSkin = vl.getSkin();
             vHairDye = vl.getHairDye();
             if (vl.getTraits() != null && vl.getTraits().hasTrait(Traits.ALBINISM)) {
                 albinismMultiplier = 0.1F;
@@ -94,7 +96,13 @@ public class CitizenAppearance {
         this.hairIndex = data.getHairIndex();
         this.clothingIndex = (data != null) ? data.getClothingIndex() : 0;
 
-        this.customSkin = (data != null && data.getCustomSkin() != null && !data.getCustomSkin().isEmpty()) ? data.getCustomSkin() : null;
+        String resolvedCustomSkin = null;
+        if (data != null && data.getCustomSkin() != null && !data.getCustomSkin().isEmpty()) {
+            resolvedCustomSkin = data.getCustomSkin();
+        } else if (vSkin != null && !vSkin.isEmpty() && !vSkin.equals("none")) {
+            resolvedCustomSkin = vSkin;
+        }
+        this.customSkin = resolvedCustomSkin;
 
         String resolvedCustomClothes = null;
         if (data != null && data.getCustomClothes() != null && !data.getCustomClothes().isEmpty() && !data.getCustomClothes().contains("/baby/")) {
@@ -104,7 +112,13 @@ public class CitizenAppearance {
         }
         this.customClothes = resolvedCustomClothes;
 
-        this.customHair = (data != null && data.getCustomHair() != null && !data.getCustomHair().isEmpty()) ? data.getCustomHair() : null;
+        String resolvedCustomHair = null;
+        if (data != null && data.getCustomHair() != null && !data.getCustomHair().isEmpty()) {
+            resolvedCustomHair = data.getCustomHair();
+        } else if (vHair != null && !vHair.isEmpty() && !vHair.equals("none")) {
+            resolvedCustomHair = vHair;
+        }
+        this.customHair = resolvedCustomHair;
         this.hairStyleId = (data != null) ? data.resolveHairStyle(this.isFemale) : null;
         this.clothingLocked = (data != null && data.isClothingLocked()) || (citizen instanceof VillagerLike<?> vl && vl.isClothingLocked());
         this.eyeColor = (data != null) ? data.getEyeColor() : -1;
@@ -258,7 +272,7 @@ public class CitizenAppearance {
     }
 
     public ResourceLocation getHairTexture() {
-        if (customHair != null && customHair.endsWith(".png") && !customHair.equals("skins/") && !customHair.equals("none")) {
+        if (customHair != null && !customHair.isBlank() && !customHair.equals("skins/") && !customHair.equals("none")) {
             return resolveMcaTexture(customHair, "skins/hair/" + (isFemale ? "female" : "male") + "/" + (hairIndex % 40) + ".png");
         }
         String genderDir = isFemale ? "female" : "male";
@@ -309,6 +323,13 @@ public class CitizenAppearance {
             return null;
         }
         try {
+            if (path.startsWith("immersive_library:")) {
+                try {
+                    int id = Integer.parseInt(path.substring("immersive_library:".length()));
+                    return net.conczin.mca.client.gui.immersive_library.SkinCache.getTextureIdentifier(id);
+                } catch (Exception ignored) {
+                }
+            }
             if (path.contains(":")) {
                 return ResourceLocation.parse(path);
             }

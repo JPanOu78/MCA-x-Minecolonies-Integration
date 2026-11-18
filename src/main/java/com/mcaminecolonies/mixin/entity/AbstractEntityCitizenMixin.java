@@ -508,13 +508,20 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
         } else if (tag.contains("Clothes", 8)) {
             String clothes = tag.getString("Clothes");
             this.setClothes(clothes);
-            if (data.isCustomized() || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
+            if (data.isCustomized() || clothes.startsWith("immersive_library:") || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
                 data.setCustomClothes(clothes);
+                if (clothes.startsWith("immersive_library:")) {
+                    data.setCustomized(true);
+                }
             }
         }
         if (tag.contains("Hair", 8)) {
             String hair = tag.getString("Hair");
             this.setHair(hair);
+            if (hair.startsWith("immersive_library:") || hair.contains("/hair/")) {
+                data.setCustomHair(hair);
+                data.setCustomized(true);
+            }
         }
         if (tag.contains("HairStyle", 8)) {
             String style = tag.getString("HairStyle");
@@ -526,8 +533,9 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
                 }
             } catch (Exception ignored) {
             }
-            if (style.endsWith(".png")) {
+            if (style.endsWith(".png") || style.startsWith("immersive_library:")) {
                 data.setCustomHair(style);
+                data.setCustomized(true);
             } else {
                 data.setCustomHair(null);
             }
@@ -543,6 +551,9 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             String skin = tag.getString("Skin");
             data.setCustomSkin(skin);
             this.setSkin(skin);
+            if (skin.startsWith("immersive_library:")) {
+                data.setCustomized(true);
+            }
         } else if (tag.contains("Skin", 99)) {
             float skinGene = tag.getFloat("Skin");
             int sIdx = (int) Math.min(4.0F, Math.max(0.0F, skinGene * 5.0F));
@@ -744,10 +755,15 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             }
             if (tag.contains("Hair", 8)) {
                 String hair = tag.getString("Hair");
-                if (hair.endsWith(".png")) {
+                if (hair.endsWith(".png") || hair.startsWith("immersive_library:")) {
                     data.setCustomHair(hair);
                 }
                 this.setHair(hair);
+            }
+            if (tag.contains("Skin", 8)) {
+                String skin = tag.getString("Skin");
+                data.setCustomSkin(skin);
+                this.setSkin(skin);
             }
             data.setCustomized(true);
             CitizenMCAManager.saveData(citizen, data);
