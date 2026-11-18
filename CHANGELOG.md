@@ -1,5 +1,14 @@
 # Changelog - MCA x Minecolonies
 
+## [1.0.4] - Immersive Skin Library Support & Custom Outfit Persistence
+
+### Fixed
+- **Immersive Library Clothing, Skin & Hair Support (Naked Body Bug):**
+  - Resolved an issue where equipping outfits or skins from the MCA Skin Library (`SkinLibraryScreen` / Immersive Library) caused citizens to render completely naked.
+  - **Dynamic Texture Recognition:** Updated `CitizenMCARenderer.textureExists()` to permit dynamic `immersive_library` textures (which are loaded into Minecraft's `TextureManager` rather than static `ResourceManager` files), preventing clothing and skin layers from being skipped during render passes.
+  - **SkinCache Synchronization:** Integrated `SkinCache.getTextureIdentifier(id)` into `CitizenAppearance.resolveMcaTexture` and `CitizenMCARenderer.resolveHairResource`, ensuring library textures are properly requested, cached, and bound.
+  - **Editor & World Persistence:** Enhanced `CitizenMCAData`, `AbstractEntityCitizenMixin`, and `EntityCitizenMixin` to accept and serialize `immersive_library:` identifier strings for clothing, skins, and hairstyles across editor synchronization, network packets, and colony save files.
+
 ## [1.0.3] - Full MCA Parity, Spasm Fix & Appearance Persistence
 
 ### Added
@@ -22,11 +31,6 @@
     - Added Shift-Right Click adoption allowing colony leaders to manually adopt any existing MCA child villager into their colony.
 
 ### Fixed
-- **Immersive Library Clothing, Skin & Hair Support (Naked Body Bug):**
-  - Resolved an issue where equipping outfits or skins from the MCA Skin Library (`SkinLibraryScreen` / Immersive Library) caused citizens to render completely naked.
-  - **Dynamic Texture Recognition:** Updated `CitizenMCARenderer.textureExists()` to permit dynamic `immersive_library` textures (which are loaded into Minecraft's `TextureManager` rather than static `ResourceManager` files), preventing clothing and skin layers from being skipped during render passes.
-  - **SkinCache Synchronization:** Integrated `SkinCache.getTextureIdentifier(id)` into `CitizenAppearance.resolveMcaTexture` and `CitizenMCARenderer.resolveHairResource`, ensuring library textures are properly requested, cached, and bound.
-  - **Editor & World Persistence:** Enhanced `CitizenMCAData`, `AbstractEntityCitizenMixin`, and `EntityCitizenMixin` to accept and serialize `immersive_library:` identifier strings for clothing, skins, and hairstyles across editor synchronization, network packets, and colony save files.
 - **Citizen Eye Color, Hair Color & Skin Tone Diversity Generation:**
   - Resolved an issue where citizens exclusively spawned with dark brown/black shades for eyes, hair, and skin.
   - **Eye Color:** Added `NATURAL_EYE_COLORS` palette (Blue, Sky Blue, Sea Green, Emerald Green, Hazel, Amber, Warm Brown, Deep Brown, Slate Grey, and Violet) and hooked `EyeTextureLayers.applyBrightness()` in `CitizenFaceLayer`, enabling vivid iris illumination and heterogeneous heterochromia eyes.
