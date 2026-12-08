@@ -189,7 +189,7 @@ public class CitizenInteractionHandler {
             playEffect(citizen, SoundEvents.SHEEP_SHEAR, ParticleTypes.CRIT);
             player.displayClientMessage(Component.literal("Hairstyle: #" + (data.getHairIndex() + 1)), true);
         }
-        // 9. Needle & Thread -> Cycle Clothing / Shift-click to toggle Clothing Lock
+        // 9. Needle & Thread -> Open MCA Wardrobe GUI / Shift-click to toggle Clothing Lock
         else if (itemId.contains("needle") || itemId.contains("sewing")) {
             if (player.isShiftKeyDown()) {
                 boolean locked = !data.isClothingLocked();
@@ -201,13 +201,15 @@ public class CitizenInteractionHandler {
                 playEffect(citizen, SoundEvents.UI_BUTTON_CLICK.value(), ParticleTypes.ENCHANT);
                 player.displayClientMessage(Component.literal(locked ? "§aClothing locked! (Will not change with jobs)" : "§eClothing unlocked! (Follows job uniforms)"), true);
             } else {
-                data.setClothingIndex(data.getClothingIndex() + 1);
-                data.setCustomClothes(null);
-                data.setCustomized(true);
-                modified = true;
-
-                playEffect(citizen, SoundEvents.ARMOR_EQUIP_LEATHER.value(), ParticleTypes.HAPPY_VILLAGER);
-                player.displayClientMessage(Component.literal("Clothing Outfit: #" + (data.getClothingIndex() + 1)), true);
+                if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    net.conczin.mca.network.Network.sendToPlayer(
+                            new net.conczin.mca.network.s2c.OpenGuiRequest(net.conczin.mca.network.s2c.OpenGuiRequest.Type.NEEDLE_AND_THREAD, citizen),
+                            sp
+                    );
+                }
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide()));
+                return;
             }
         }
         // 10. Potion of Femininity -> Set Female

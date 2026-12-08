@@ -9,6 +9,7 @@ import com.minecolonies.core.entity.citizen.EntityCitizen;
 import net.conczin.mca.entity.VillagerLike;
 import net.conczin.mca.entity.ai.Genetics;
 import net.conczin.mca.entity.ai.relationship.AgeState;
+import net.conczin.mca.entity.ai.relationship.Gender;
 import net.conczin.mca.resources.data.skin.LayeredHair;
 import net.conczin.mca.util.network.datasync.CDataManager;
 import net.minecraft.nbt.CompoundTag;
@@ -192,15 +193,18 @@ public abstract class EntityCitizenMixin {
                     if (tag.contains("CustomClothes", 8)) {
                         String cc = tag.getString("CustomClothes");
                         data.setCustomClothes(cc);
+                        data.setClothingLocked(true);
                         vl.setClothes(cc);
+                        vl.setClothingLocked(true);
+                        data.setCustomized(true);
                     } else if (tag.contains("Clothes", 8)) {
                         String clothes = tag.getString("Clothes");
                         vl.setClothes(clothes);
-                        if (data.isCustomized() || clothes.startsWith("immersive_library:") || (clothes.contains("/clothing/") && !clothes.contains("/none/"))) {
+                        if (clothes != null && !clothes.isBlank()) {
                             data.setCustomClothes(clothes);
-                            if (clothes.startsWith("immersive_library:")) {
-                                data.setCustomized(true);
-                            }
+                            data.setClothingLocked(true);
+                            vl.setClothingLocked(true);
+                            data.setCustomized(true);
                         }
                     }
 
@@ -322,6 +326,26 @@ public abstract class EntityCitizenMixin {
                     if (tag.contains("HairFront", 8)) vl.setLayeredHair(LayeredHair.Category.FRONT, tag.getString("HairFront"));
                     if (tag.contains("HairExtra", 8)) vl.setLayeredHair(LayeredHair.Category.EXTRA, tag.getString("HairExtra"));
 
+                    if (tag.contains("Gender")) {
+                        Gender g = null;
+                        if (tag.contains("Gender", 99)) {
+                            g = Gender.byId(tag.getInt("Gender"));
+                        } else if (tag.contains("Gender", 8)) {
+                            g = Gender.byName(tag.getString("Gender"));
+                        }
+                        if (g != null && g != Gender.UNASSIGNED) {
+                            boolean fem = (g == Gender.FEMALE);
+                            data.setFemale(fem);
+                            citizen.setFemale(fem);
+                            if (citizen.getCitizenData() != null) {
+                                citizen.getCitizenData().setGender(fem);
+                            }
+                            if (vl.getGenetics() != null) {
+                                vl.getGenetics().setGender(g);
+                            }
+                        }
+                    }
+
                     if (vl.getGenetics() != null) {
                         float mGene = tag.contains("GeneMelanin", 99) ? tag.getFloat("GeneMelanin") : (tag.contains("Melanin", 99) ? tag.getFloat("Melanin") : vl.getGenetics().getGene(Genetics.MELANIN));
                         if (mGene > 0.0F) {
@@ -334,11 +358,13 @@ public abstract class EntityCitizenMixin {
                             vl.getGenetics().setGene(Genetics.HEMOGLOBIN, hGene);
                         }
                         float fGene = tag.contains("GeneFace", 99) ? tag.getFloat("GeneFace") : (tag.contains("Face", 99) ? tag.getFloat("Face") : vl.getGenetics().getGene(Genetics.FACE));
-                        if (fGene > 0.0F) {
-                            int fIdx = (int) Math.min(10.0F, Math.max(0.0F, fGene * 11.0F));
-                            data.setFaceIndex(fIdx);
-                            vl.getGenetics().setGene(Genetics.FACE, (fIdx + 0.5F) / 11.0F);
-                        }
+                        data.setFaceIndex((int) Math.min(10.0F, Math.max(0.0F, fGene * 11.0F)));
+                        vl.getGenetics().setGene(Genetics.FACE, fGene);
+
+                        float bGene = tag.contains("GeneBreast", 99) ? tag.getFloat("GeneBreast") : (tag.contains("Breast", 99) ? tag.getFloat("Breast") : vl.getGenetics().getGene(Genetics.BREAST));
+                        data.setBreast(bGene);
+                        vl.getGenetics().setGene(Genetics.BREAST, bGene);
+
                         float sGene = tag.contains("GeneSkin", 99) ? tag.getFloat("GeneSkin") : (tag.contains("Skin", 99) ? tag.getFloat("Skin") : vl.getGenetics().getGene(Genetics.SKIN));
                         if (sGene > 0.0F) {
                             data.setSkinIndex((int) Math.min(4.0F, Math.max(0.0F, sGene * 5.0F)));
@@ -348,6 +374,9 @@ public abstract class EntityCitizenMixin {
                             boolean fem = (vl.getGenetics().getGender() == net.conczin.mca.entity.ai.relationship.Gender.FEMALE);
                             data.setFemale(fem);
                             citizen.setFemale(fem);
+                            if (citizen.getCitizenData() != null) {
+                                citizen.getCitizenData().setGender(fem);
+                            }
                         }
                     }
                     CitizenMCAManager.saveData(citizen, data);

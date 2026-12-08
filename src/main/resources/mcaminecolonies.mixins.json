@@ -19,7 +19,14 @@
     "colony.ReproductionManagerMixin",
     "item.BabyItemMixin",
     "network.InteractionDialogueInitMixin",
-    "network.InteractionDialogueMessageMixin"
+    "network.InteractionDialogueMessageMixin",
+    "blueprint.VillageManagerAccessor",
+    "blueprint.VillageManagerMixin",
+    "blueprint.VillageAccessor",
+    "blueprint.StructureAccessor",
+    "network.GetVillageRequestMixin",
+    "network.RenameVillageMessageMixin",
+    "network.ReportBuildingMessageMixin"
   ],
   "injectors": {
     "defaultRequire": 1

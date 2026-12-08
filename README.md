@@ -1,16 +1,16 @@
 # MCA x MineColonies: Integration Bridge
 
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-brightgreen.svg)](https://minecraft.net/)
-[![NeoForge](https://img.shields.io/badge/ModLoader-NeoForge-orange.svg)](https://neoforged.net/)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.20.1-brightgreen.svg)](https://minecraft.net/)
+[![Loaders](https://img.shields.io/badge/ModLoader-NeoForge%20%7C%20Forge-orange.svg)](https://neoforged.net/)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-A dedicated compatibility bridge for **Minecraft 1.21.1 (NeoForge)** that connects **MineColonies** with **MCA Reborn (Minecraft Comes Alive)**.
+A dedicated compatibility bridge for **Minecraft 1.21.1 (NeoForge)** and **Minecraft 1.20.1 (Forge)** that connects **MineColonies** with **MCA Reborn (Minecraft Comes Alive)**.
 
-Rather than running as two disconnected systems, this mod builds a bidirectional bridge: MineColonies manages all citizen AI, colony jobs, building, and pathfinding, while MCA Reborn drives citizen rendering, genetics, age scaling, dialogue trees, and balanced social interactions.
+Rather than running as two disconnected systems, this mod builds a bidirectional bridge: MineColonies manages all citizen AI, colony jobs, building, and pathfinding, while MCA Reborn drives citizen rendering, genetics, age scaling, dialogue trees, balanced social interactions, and village Blueprint visualization.
 
 ---
 
-## 🌉 What the Bridge Does
+## What the Bridge Does
 
 ```
 ┌─────────────────────────────────┐               ┌─────────────────────────────────┐
@@ -18,92 +18,105 @@ Rather than running as two disconnected systems, this mod builds a bidirectional
 │  - Colony AI & Pathfinding      │ ◄───────────► │  - 3D Humanoid Models           │
 │  - Citizen Jobs & Workplaces    │   INTEGRATION │  - Hair, Eyes & Skin Genetics   │
 │  - Village Growth & Housing     │     BRIDGE    │  - Dialogue & Fatigue Systems   │
-│  - Citizen Inventory & Stats    │               │  - Balanced Gifting Formulas    │
+│  - Colony Huts & Schematics     │               │  - Blueprint Map & Auto Scan    │
 └─────────────────────────────────┘               └─────────────────────────────────┘
 ```
 
 ---
 
-### 1. 👤 Visual & Model Bridge
+### 1. Visual & Model Bridge
 *Bridges MineColonies citizen rendering to MCA's player-like humanoid models.*
-- **Custom Render Pipeline**: Intercepts `EntityCitizen` rendering and binds MCA's 3D humanoid models (Alex 3px slim for females, Steve 4px standard for males).
-- **Genetics Attachment**: Attaches MCA genetics to MineColonies citizens, generating unique multi-layered hair (RGB-dyed), heterochromia (dual eye colors), and natural melanin/hemoglobin skin tones.
-- **Dynamic Uniform Mapping**: Translates MineColonies profession uniforms onto MCA's clothing geometry, adjusting dynamically based on citizen gender and age stage.
-- **Editor & Tool Sync**: Connects MCA styling tools (Comb, Shears, Needle & Thread, Dyes, Gender Potions) and the MCA Villager Editor GUI directly to MineColonies citizens, synchronizing visual data in real-time.
+- **Custom Render Pipeline**: Intercepts `EntityCitizen` rendering and binds MCA's 3D humanoid models (Alex 3px slim with 3D chest geometry for females, Steve 4px standard for males).
+- **Genetics Attachment**: Attaches MCA genetics to MineColonies citizens, generating unique multi-layered hair (RGB-dyed), heterochromia (dual eye colors), and biome-adaptive melanin/hemoglobin skin tones.
+- **Dynamic Uniform & Skin Library Support**: Translates MineColonies profession uniforms onto MCA clothing geometry (with Immersive Library texture support) and persists appearance directly inside MineColonies colony save files (`colony_X.dat`).
+- **Editor & Tool Sync**: Connects MCA styling tools (Comb, Shears, Needle & Thread wardrobe GUI, Dyes, Gender Potions) and the MCA Villager Editor directly to MineColonies citizens.
 
 ---
 
-### 2. 👶 Age & Growth Bridge
+### 2. Age, Growth & Family Bridge
 *Adapts MCA's life stages to preserve MineColonies' active child AI.*
-- **Mobile Toddler Adaptation**: In vanilla MCA, babies are immobile swaddles in cribs. Because MineColonies children require active pathfinding to walk around town, eat at restaurants, sleep in beds, and attend school, the bridge maps the earliest life stage to an **active walking Toddler**:
-  - **Toddler** (Youngest stage): Compact humanoid scale with cute proportions and walking animations; fully mobile in the colony.
-  - **Child**: Scaled child model with casual outfits, roaming the colony.
-  - **Teen**: Scaled adolescent model preparing for adult assignments.
-  - **Adult**: Full-size citizen capable of taking on any colony profession.
+- **Mobile Toddler Adaptation**: Maps the earliest life stage to an **active walking Toddler** so MineColonies children can pathfind to food, beds, and school, progressing through **Toddler**, **Child**, **Teen**, and **Adult**.
 - **Dynamic Hitbox Scaling**: Scales citizen collision boxes and eye heights in real-time according to MCA's `VillagerDimensions`.
-- **Growth Acceleration Link**: Bridges food items (Cake, Golden Apples, Apples, Cookies) to directly advance MineColonies child growth timers.
-- **Worker Graduation**: Automatically transitions matured citizens into MineColonies adult worker pools upon reaching adulthood.
+- **Automatic Colony Birth & Adoption**: MCA infants born in colony territory automatically enroll as MineColonies citizens, inheriting parental stats, MCA traits (`Athletic`, `Tough`, `Weak`), and family links.
 
 ---
 
-### 3. 💬 Dialogue & UI Bridge
+### 3. Dialogue & UI Bridge
 *Connects MineColonies citizen windows to MCA's interaction screen and packet protocols.*
-- **In-GUI Talk Button**: Injects a **💬 Talk Button** into MineColonies' `MainWindowCitizen` that opens MCA's native `InteractScreen`.
-- **Network Packet Translation**: Intercepts MCA dialogue network packets (`InteractionDialogueInitMessage`, `InteractionDialogueMessage`) on the server and redirects them to MineColonies citizen entities.
-- **Fatigue Enforcement**: Bridges MCA's interaction fatigue tracker (`data.getFatigue()`). Citizens who are exhausted (`Fatigue >= 4`) politely refuse conversations until rested.
-- **Click-to-Dismiss UI**: Allows players to dismiss speech bubbles by left-clicking anywhere on screen without pressing `ESC`.
+- **In-GUI Talk Button**: Injects a Talk Button into MineColonies' `MainWindowCitizen` that opens MCA's native `InteractScreen`.
+- **Network Packet Translation**: Intercepts MCA dialogue packets (`InteractionDialogueInitMessage`, `InteractionDialogueMessage`) on the server and routes them to MineColonies citizen entities with gender-matched MCA voices.
+- **Fatigue Enforcement**: Bridges MCA's interaction fatigue tracker (`Fatigue >= 4`) so exhausted citizens politely refuse conversations until rested.
 
 ---
 
-### 4. 🎁 Gifting & Economy Bridge
+### 4. Gifting & Economy Bridge
 *Replaces unrestricted citizen gifting with MCA's satisfaction algorithms.*
-- **Dynamic Scoring**: Intercepts gift actions and passes items through MCA's item scoring engine (evaluating weapon damage, tool speed, armor protection, and food nutrition).
-- **Trait Analysis**: Citizens evaluate gifts based on their MCA personality traits and return detailed `AnalysisResults`.
-- **Inventory Transfer**: Valid gifts are consumed from the player's hand and placed into MineColonies `InventoryCitizen`, granting mood and heart particles.
-- **Anti-Spam Saturation**: Enforces MCA's diminishing-returns saturation queue; spammed items are rejected (`"gift.saturated"`) without wasting or deleting the player's items.
+- **Dynamic Scoring & Trait Analysis**: Evaluates gifts through MCA's item scoring engine and personality traits, returning detailed `AnalysisResults`.
+- **Inventory Transfer & Anti-Spam Saturation**: Accepted gifts are transferred into MineColonies `InventoryCitizen` while enforcing MCA's diminishing-returns saturation limits.
 
 ---
 
-### 5. 🏰 UI Compatibility & Modularity Bridge
+### 5. Colony & Blueprint Bridge
+*Synchronizes MineColonies huts directly into MCA Reborn's Blueprint map.*
+- **10 Visible Blueprint Categories**: Automatically maps all 55 MineColonies huts into MCA's 10 visible Blueprint building types (`big_house`, `inn`, `armory`, `blacksmith`, `library`, `infirmary`, `storage`, `graveyard`, `prison`, `music_store`).
+- **Schematic-Based Auto Scan (No Size Limits)**: Auto Scan and manual Scan/Add Building read MineColonies schematic bounding boxes directly (`getCorners()` / `calculateCorners()`), completely bypassing MCA Reborn's `minBuildingSize`, `maxBuildingSize`, and `maxBuildingRadius` limits. Works even on roofless, unsealed, or newly placed huts.
+- **Live Colony Sync**: Synchronizes colony name, citizen count, bed capacity, and village renaming between the MCA Blueprint and MineColonies, and accurately switches maps when moving between different colonies or vanilla MCA villages.
+
+---
+
+### 6. UI Compatibility & Modularity Bridge
 *Resolves UI conflicts between the two mods and ensures clean modularity.*
-- **Tavern Visitor Protection**: Prevents Tavern recruit interaction windows from prematurely falling back to `MainWindowCitizen` when exiting or pressing `ESC`.
-- **Native Stats Passthrough**: Bridges MineColonies' native **"Show citizen stats"** button inside visitor recruitment dialogs, allowing players to inspect skills before hiring.
-- **Standalone Architecture**: Operates cleanly without requiring third-party combat or magic addons (such as MineColonies Mages or Iron's Spells).
+- **Tavern Visitor Protection**: Prevents Tavern recruit interaction windows from prematurely falling back to `MainWindowCitizen`.
+- **Native Stats Passthrough**: Preserves MineColonies' native **"Show citizen stats"** button inside visitor recruitment dialogs.
+- **Addon Compatibility**: Recognizes extra professions from MineColonies addons (`MineColonies_Compatibility`, `MineColonies Irons`, etc.).
 
 ---
 
-## 📋 Requirements
+## Requirements
 
+### Minecraft 1.21.1 (NeoForge)
 | Mod | Required Version | Note |
 |---|---|---|
-| **Minecraft** | `1.21.1` | Java Edition |
+| **Minecraft** | `1.21.1` | Java Edition (Java 21) |
 | **NeoForge** | `21.1.x`+ | Mod Loader |
-| **MineColonies** | `1.21.1` | Colony Management (and its dependencies: `Structurize`, `BlockUI`, `Multi-Piston`, `Domum Ornamentum`) |
-| **MCA Reborn** | `7.7.36-beta.3`+ | Minecraft Comes Alive Reborn |
+| **MineColonies** | `1.21.1` | Plus dependencies (`Structurize`, `BlockUI`, `Multi-Piston`, `Domum Ornamentum`) |
+| **MCA Reborn** | `7.7.36` or `7.8.0-beta.1`+ | Supports both legacy `7.7.36` and `7.8.0-beta.1+` automatically |
+
+### Minecraft 1.20.1 (Forge)
+| Mod | Required Version | Note |
+|---|---|---|
+| **Minecraft** | `1.20.1` | Java Edition (Java 17) |
+| **Forge** | `47.3.0`+ | Mod Loader |
+| **MineColonies** | `1.20.1-1.1.x` | Plus dependencies (`Structurize`, `BlockUI`, `Multi-Piston`, `Domum Ornamentum`) |
+| **MCA Reborn** | `7.7.2` or `7.7.3+1.20.1` | Plus `Architectury API` `9.2.x` |
 
 ---
 
-## 🚀 Installation
+## Installation
 
-1. Install **Minecraft 1.21.1** with **NeoForge**.
-2. Place `mcaminecolonies-1.0.1.jar` along with **MineColonies** and **MCA Reborn** in your `.minecraft/mods` folder.
-3. Launch the game. Existing and newly spawned colony citizens will automatically render and interact through the bridge.
+1. Install **Minecraft 1.21.1 (NeoForge)** or **Minecraft 1.20.1 (Forge)**.
+2. Place the matching mod JAR along with **MineColonies** and **MCA Reborn** into your `mods` folder:
+   - **1.21.1 NeoForge:** `mcaminecolonies-neoforge-1.21.1-1.0.6.jar`
+   - **1.20.1 Forge:** `mcaminecolonies-forge-1.20.1-1.0.6.jar`
+3. Launch the game. Existing and newly spawned colony citizens and huts will automatically synchronize through the bridge.
 
 ---
 
-## 🛠️ Building from Source
+## Building from Source
 
 ```bash
-git clone https://github.com/mrzero784/MCA-x-Minecolonies-Integration.git
-cd MCA-x-Minecolonies-Integration
+# 1.21.1 NeoForge
 ./gradlew build
-```
+# Output: build/libs/mcaminecolonies-neoforge-1.21.1-1.0.6.jar
 
-Compiled JAR will be at `build/libs/mcaminecolonies-1.0.1.jar`.
+# 1.20.1 Forge (in the 1.20.1 project directory)
+./gradlew build
+# Output: build/libs/mcaminecolonies-forge-1.20.1-1.0.6.jar
+```
 
 ---
 
-## 📄 License & Credits
+## License & Credits
 
 Licensed under the **GNU General Public License v3.0 (GPL-3.0)**.
 - **MineColonies** is developed by the MineColonies Team.

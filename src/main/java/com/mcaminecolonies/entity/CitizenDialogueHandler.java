@@ -89,12 +89,24 @@ public class CitizenDialogueHandler {
         }
     }
 
+    public static boolean isFemaleCitizen(AbstractEntityCitizen citizen) {
+        if (citizen instanceof VillagerLike<?> vl && vl.getGenetics() != null && vl.getGenetics().getGender() != null && vl.getGenetics().getGender() != Gender.UNASSIGNED) {
+            return vl.getGenetics().getGender() == Gender.FEMALE;
+        }
+        CitizenMCAData data = CitizenMCAManager.getData(citizen);
+        if (data != null) {
+            return data.isFemale();
+        }
+        return citizen.isFemale();
+    }
+
     public static CitizenVillagerDelegate getOrCreateDelegate(AbstractEntityCitizen citizen, ServerPlayer player) {
+        Gender targetGender = isFemaleCitizen(citizen) ? Gender.FEMALE : Gender.MALE;
         CitizenVillagerDelegate delegate = DELEGATES.get(citizen.getUUID());
-        if (delegate == null || delegate.level() != citizen.level()) {
+        if (delegate == null || delegate.level() != citizen.level() || delegate.getGenetics().getGender() != targetGender) {
             delegate = new CitizenVillagerDelegate(
                     citizen.level(),
-                    citizen.isFemale() ? Gender.FEMALE : Gender.MALE,
+                    targetGender,
                     citizen
             );
             DELEGATES.put(citizen.getUUID(), delegate);
@@ -111,7 +123,7 @@ public class CitizenDialogueHandler {
             }
             delegate.copyVillagerAttributesFrom(vl);
             if (vl.getGenetics() != null) {
-                delegate.getGenetics().setGender(vl.getGenetics().getGender());
+                delegate.getGenetics().setGender(targetGender);
             }
             delegate.getVillagerBrain().setPersonality(vl.getVillagerBrain().getPersonality());
         } else if (data != null) {
@@ -178,10 +190,15 @@ public class CitizenDialogueHandler {
             return;
         }
 
+        CitizenVillagerDelegate delegate = getOrCreateDelegate(citizen, player);
+
         CitizenMCAData data = CitizenMCAManager.getData(citizen);
         if (data != null && data.getFatigue() >= 4) {
             // Dialogue limit: citizen is exhausted from talking! Reject interaction
-            citizen.level().playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            net.minecraft.sounds.SoundEvent rejectSound = isFemaleCitizen(citizen)
+                    ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO
+                    : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+            citizen.level().playSound(null, citizen.blockPosition(), rejectSound, SoundSource.NEUTRAL, 1.0F, delegate.getVoicePitch());
             if (citizen.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, citizen.getX(), citizen.getEyeY() + 0.5, citizen.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
             }
@@ -193,7 +210,14 @@ public class CitizenDialogueHandler {
             return;
         }
 
-        CitizenVillagerDelegate delegate = getOrCreateDelegate(citizen, player);
+        // Play greeting voice matching citizen's gender
+        if (net.conczin.mca.Config.getInstance().useMCAVoices) {
+            net.minecraft.sounds.SoundEvent greetSound = isFemaleCitizen(citizen)
+                    ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_GREET
+                    : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_GREET;
+            citizen.level().playSound(null, citizen.blockPosition(), greetSound, SoundSource.NEUTRAL, 1.0F, delegate.getVoicePitch());
+        }
+
         Question question = Dialogues.getInstance().getQuestion("root");
         if (question != null) {
             if (question.isAuto()) {
@@ -216,9 +240,14 @@ public class CitizenDialogueHandler {
             return;
         }
 
+        CitizenVillagerDelegate delegate = getOrCreateDelegate(citizen, player);
+
         CitizenMCAData data = CitizenMCAManager.getData(citizen);
         if (data != null && data.getFatigue() >= 4) {
-            citizen.level().playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            net.minecraft.sounds.SoundEvent rejectSound = isFemaleCitizen(citizen)
+                    ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO
+                    : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+            citizen.level().playSound(null, citizen.blockPosition(), rejectSound, SoundSource.NEUTRAL, 1.0F, delegate.getVoicePitch());
             if (citizen.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, citizen.getX(), citizen.getEyeY() + 0.5, citizen.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
             }
@@ -238,8 +267,6 @@ public class CitizenDialogueHandler {
             Network.sendToPlayer(new InteractionDialogueQuestionResponse(reply, false), player);
             return;
         }
-
-        CitizenVillagerDelegate delegate = getOrCreateDelegate(citizen, player);
 
         // Forward non-dialogue movement/utility commands to citizen directly (stay, follow, move, gohome, etc.)
         if (citizen instanceof VillagerLike<?> vl && isDirectCommand(answer)) {

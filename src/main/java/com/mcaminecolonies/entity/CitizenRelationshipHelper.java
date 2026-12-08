@@ -102,7 +102,8 @@ public class CitizenRelationshipHelper {
             data.setHearts(memories.getHearts());
             CitizenMCAManager.saveData(citizen, data);
 
-            level.playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            net.minecraft.sounds.SoundEvent noSound = citizen.isFemale() ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+            level.playSound(null, citizen.blockPosition(), noSound, SoundSource.NEUTRAL, 1.0F, citizen.isFemale() ? 1.15F : 0.95F);
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, citizen.getX(), citizen.getEyeY() + 0.5, citizen.getZ(), 8, 0.3, 0.3, 0.3, 0.1);
             vl.sendChatMessage(player, "interaction.divorce.success");
             return true;
@@ -291,7 +292,8 @@ public class CitizenRelationshipHelper {
     }
 
     private static void reject(ServerPlayer player, VillagerLike<?> vl, AbstractEntityCitizen citizen, String translationKey) {
-        player.serverLevel().playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        net.minecraft.sounds.SoundEvent noSound = citizen.isFemale() ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+        player.serverLevel().playSound(null, citizen.blockPosition(), noSound, SoundSource.NEUTRAL, 1.0F, citizen.isFemale() ? 1.15F : 0.95F);
         player.serverLevel().sendParticles(ParticleTypes.ANGRY_VILLAGER, citizen.getX(), citizen.getEyeY() + 0.5, citizen.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
         vl.sendChatMessage(player, translationKey);
     }

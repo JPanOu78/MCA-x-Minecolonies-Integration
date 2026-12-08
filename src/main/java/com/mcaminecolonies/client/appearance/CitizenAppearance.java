@@ -259,12 +259,22 @@ public class CitizenAppearance {
     }
 
     public ResourceLocation getFaceTexture(AbstractEntityCitizen entity) {
-        int faceIdx = (faceIndex % 11 + 11) % 11;
-        int seed = (entity.tickCount / 2) + Math.abs(entity.getUUID().hashCode() % 1000);
-        boolean blink = (seed % 50 == 1 || seed % 57 == 1) || entity.isSleeping() || entity.isDeadOrDying();
-        if (blink) {
-            return ResourceLocation.fromNamespaceAndPath("mca", "skins/face/normal/blink.png");
+        if (entity instanceof VillagerLike<?> vl && vl.getGenetics() != null) {
+            try {
+                net.conczin.mca.resources.FaceList faceList = net.conczin.mca.resources.FaceList.getInstance();
+                if (faceList != null) {
+                    float gene = vl.getGenetics().getGene(Genetics.FACE);
+                    ResourceLocation picked = faceList.pick("normal", gene);
+                    if (picked != null && !picked.getPath().contains("blink")) {
+                        return picked;
+                    }
+                    int faceIdx = Math.min(10, Math.max(0, (int) (gene * 11.0F)));
+                    return ResourceLocation.fromNamespaceAndPath("mca", "skins/face/normal/" + faceIdx + ".png");
+                }
+            } catch (Exception ignored) {
+            }
         }
+        int faceIdx = (faceIndex % 11 + 11) % 11;
         return ResourceLocation.fromNamespaceAndPath(
             "mca",
             "skins/face/normal/" + faceIdx + ".png"

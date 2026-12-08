@@ -11,7 +11,7 @@ version = project.mod_version
 group = project.mod_group_id
 
 base {
-    archivesName = project.mod_id
+    archivesName = "${project.mod_id}-neoforge-${project.minecraft_version}"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -68,8 +68,19 @@ dependencies {
     compileOnly "curse.maven:structurize-298744:9017852"
     compileOnly "curse.maven:blockui-522992:8883780"
 
-    // MCA Reborn NeoForge dependency (matching exact runtime version from profile)
-    compileOnly files("libs/mca-neoforge-7.7.36-beta.3+1.21.1.jar")
+    // MCA Reborn NeoForge dependency (7.8.0-beta.1+1.21.1)
+    compileOnly files("libs/mca-neoforge-7.8.0-beta.1+1.21.1.jar")
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+        mod_version: project.mod_version
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
 }
 
 tasks.named('jar', Jar) {
@@ -90,22 +101,29 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-def modTestDir = file('C:/Users/Admin/AppData/Roaming/ModrinthApp/profiles/Mod Test/mods')
+def targetModDirs = [
+    file('C:/Users/Admin/AppData/Roaming/ModrinthApp/profiles/Mod Test/mods'),
+    file('C:/Users/Admin/AppData/Roaming/ModrinthApp/profiles/NeoForge 1.21.1/mods')
+]
 
-tasks.register('copyToMods', Copy) {
+tasks.register('copyToMods') {
     dependsOn tasks.named('jar')
-    doFirst {
-        if (modTestDir.exists()) {
-            fileTree(dir: modTestDir, include: "${project.mod_id}-*.jar").files.each { oldJar ->
-                if (oldJar.name != tasks.named('jar').get().archiveFileName.get()) {
-                    oldJar.delete()
+    doLast {
+        def builtJar = tasks.named('jar').get().archiveFile.get().asFile
+        targetModDirs.each { dir ->
+            if (dir.exists()) {
+                fileTree(dir: dir, include: "${project.mod_id}-*.jar").files.each { oldJar ->
+                    if (oldJar.name != builtJar.name) {
+                        oldJar.delete()
+                    }
+                }
+                copy {
+                    from builtJar
+                    into dir
                 }
             }
         }
     }
-    from tasks.named('jar')
-    into modTestDir
-    onlyIf { modTestDir.exists() }
 }
 
 tasks.named('build') {

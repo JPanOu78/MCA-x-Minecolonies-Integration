@@ -55,7 +55,7 @@ public class CitizenCommandHandler extends EntityCommandHandler {
         if (moveOpt.isPresent() && this.entity instanceof VillagerLike<?> vl) {
             MoveState state = moveOpt.get();
             vl.getVillagerBrain().setMoveState(state, player);
-            this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            this.entity.level().playSound(null, this.entity.blockPosition(), getYesSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
             if (state == MoveState.FOLLOW) {
                 if (this.entity instanceof AbstractEntityCitizen citizen) {
                     CitizenMCAData mcaData = CitizenMCAManager.getData(citizen);
@@ -120,13 +120,13 @@ public class CitizenCommandHandler extends EntityCommandHandler {
 
                 if (homePos != null && !homePos.equals(net.minecraft.core.BlockPos.ZERO)) {
                     citizen.getNavigation().moveTo(homePos.getX() + 0.5, homePos.getY() + 0.5, homePos.getZ() + 0.5, 1.0);
-                    this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
+                    this.entity.level().playSound(null, this.entity.blockPosition(), getYesSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
                     if (this.entity.level() instanceof ServerLevel sl) {
                         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, this.entity.getX(), this.entity.getY() + 1.0, this.entity.getZ(), 8, 0.3, 0.3, 0.3, 0.05);
                     }
                     player.sendSystemMessage(Component.literal("<" + this.entity.getDisplayName().getString() + "> I am heading to my Resident Hut bed!"));
                 } else {
-                    this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+                    this.entity.level().playSound(null, this.entity.blockPosition(), getNoSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
                     player.sendSystemMessage(Component.literal("<" + this.entity.getDisplayName().getString() + "> I don't have an assigned Resident Hut bed yet!"));
                 }
                 return true;
@@ -140,10 +140,10 @@ public class CitizenCommandHandler extends EntityCommandHandler {
                     homePos = citizen.getEntityData().get(AbstractEntityCitizen.DATA_BED_POS);
                 }
                 if (homePos != null && !homePos.equals(net.minecraft.core.BlockPos.ZERO)) {
-                    this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
+                    this.entity.level().playSound(null, this.entity.blockPosition(), getYesSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
                     player.sendSystemMessage(Component.literal("<" + this.entity.getDisplayName().getString() + "> My home is my assigned Resident Hut at " + homePos.getX() + ", " + homePos.getY() + ", " + homePos.getZ() + "."));
                 } else {
-                    this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+                    this.entity.level().playSound(null, this.entity.blockPosition(), getNoSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
                     player.sendSystemMessage(Component.literal("<" + this.entity.getDisplayName().getString() + "> I don't have an assigned Resident Hut yet!"));
                 }
                 return true;
@@ -237,7 +237,7 @@ public class CitizenCommandHandler extends EntityCommandHandler {
                 mcaData.setHearts(memories.getHearts());
                 CitizenMCAManager.saveData(citizen, mcaData);
             }
-            this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            this.entity.level().playSound(null, this.entity.blockPosition(), getNoSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
             if (this.entity.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.entity.getX(), this.entity.getEyeY() + 0.5, this.entity.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
             }
@@ -272,7 +272,7 @@ public class CitizenCommandHandler extends EntityCommandHandler {
                 default -> 2;
             };
             brain.rewardHearts(player, heartGain);
-            this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            this.entity.level().playSound(null, this.entity.blockPosition(), getYesSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
             if (this.entity.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.HEART, this.entity.getX(), this.entity.getEyeY() + 0.5, this.entity.getZ(), 4, 0.3, 0.3, 0.3, 0.1);
             }
@@ -282,7 +282,7 @@ public class CitizenCommandHandler extends EntityCommandHandler {
         } else {
             int heartLoss = isFlirtOrKiss ? -3 : -1;
             memories.modHearts(heartLoss);
-            this.entity.level().playSound(null, this.entity.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            this.entity.level().playSound(null, this.entity.blockPosition(), getNoSound(), SoundSource.NEUTRAL, 1.0F, getVoicePitch());
             if (this.entity.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, this.entity.getX(), this.entity.getEyeY() + 0.5, this.entity.getZ(), 3, 0.3, 0.3, 0.3, 0.1);
             }
@@ -298,5 +298,26 @@ public class CitizenCommandHandler extends EntityCommandHandler {
         }
 
         return true;
+    }
+
+    private net.minecraft.sounds.SoundEvent getYesSound() {
+        if (this.entity instanceof AbstractEntityCitizen cit && CitizenDialogueHandler.isFemaleCitizen(cit)) {
+            return net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_YES;
+        }
+        return net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_YES;
+    }
+
+    private net.minecraft.sounds.SoundEvent getNoSound() {
+        if (this.entity instanceof AbstractEntityCitizen cit && CitizenDialogueHandler.isFemaleCitizen(cit)) {
+            return net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO;
+        }
+        return net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+    }
+
+    private float getVoicePitch() {
+        if (this.entity instanceof AbstractEntityCitizen cit && CitizenDialogueHandler.isFemaleCitizen(cit)) {
+            return 1.15F;
+        }
+        return 0.95F;
     }
 }

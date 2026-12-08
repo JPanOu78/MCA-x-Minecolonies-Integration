@@ -4,7 +4,7 @@ license="GPL-3.0"
 
 [[mods]]
 modId="mcaminecolonies"
-version="1.0.4"
+version="${mod_version}"
 displayName="MCA x Minecolonies"
 description='''
 Replaces Minecolonies Citizen 3D models with MCA (Minecraft Comes Alive) Reborn villagers while preserving all Minecolonies worker behaviors, jobs, and mechanics.
@@ -32,5 +32,12 @@ side="BOTH"
 modId="minecolonies"
 type="required"
 versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.mcaminecolonies]]
+modId="mca"
+type="required"
+versionRange="[7.5.0,)"
 ordering="AFTER"
 side="BOTH"

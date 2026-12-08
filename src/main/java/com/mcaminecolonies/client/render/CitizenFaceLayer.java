@@ -29,6 +29,7 @@ import java.lang.reflect.Method;
 public class CitizenFaceLayer extends FaceLayer<AbstractEntityCitizen, CitizenMCAModel> {
 
     private static final Method GET_OR_GENERATE_EYE_LAYER;
+    private final String variant;
 
     static {
         Method m = null;
@@ -43,16 +44,31 @@ public class CitizenFaceLayer extends FaceLayer<AbstractEntityCitizen, CitizenMC
 
     public CitizenFaceLayer(RenderLayerParent<AbstractEntityCitizen, CitizenMCAModel> parent, CitizenMCAModel model, String variant) {
         super(parent, model, variant);
+        this.variant = variant != null ? variant : "normal";
     }
 
     @Override
     protected boolean isTranslucent() {
-        return false;
+        return true;
     }
 
     @Override
     public ResourceLocation getSkin(AbstractEntityCitizen entity) {
-        // Guaranteed valid face texture from CitizenAppearance (mca:skins/face/normal/0.png ... 10.png or blink.png)
+        if (entity instanceof VillagerLike<?> vl && vl.getGenetics() != null) {
+            try {
+                net.conczin.mca.resources.FaceList faceList = net.conczin.mca.resources.FaceList.getInstance();
+                if (faceList != null) {
+                    float gene = vl.getGenetics().getGene(Genetics.FACE);
+                    ResourceLocation picked = faceList.pick(this.variant != null ? this.variant : "normal", gene);
+                    if (picked != null && !picked.getPath().contains("blink")) {
+                        return picked;
+                    }
+                    int faceIdx = Math.min(10, Math.max(0, (int) (gene * 11.0F)));
+                    return ResourceLocation.fromNamespaceAndPath("mca", "skins/face/normal/" + faceIdx + ".png");
+                }
+            } catch (Exception ignored) {
+            }
+        }
         return CitizenAppearance.getAppearance(entity).getFaceTexture(entity);
     }
 
@@ -67,10 +83,20 @@ public class CitizenFaceLayer extends FaceLayer<AbstractEntityCitizen, CitizenMC
             boolean isGlowing
     ) {
         int overlay = LivingEntityRenderer.getOverlayCoords(entity, 0.0F);
-        ResourceLocation faceSkin = this.getSkin(entity);
 
-        // Blinking state check
-        if (entity.isSleeping() || entity.isDeadOrDying() || faceSkin.getPath().contains("blink")) {
+        // Blinking state calculation matching MCA Reborn FaceLayer
+        boolean isBlinking = false;
+        if (entity.isSleeping() || entity.isDeadOrDying()) {
+            isBlinking = true;
+        } else if (entity instanceof VillagerLike<?> vl && vl.getGenetics() != null) {
+            int seed = (entity.tickCount / 2) + (int) (vl.getGenetics().getGene(Genetics.HEMOGLOBIN) * 65536.0F);
+            isBlinking = (seed % 50 == 1 || seed % 57 == 1);
+        } else {
+            int seed = (entity.tickCount / 2) + Math.abs(entity.getUUID().hashCode() % 1000);
+            isBlinking = (seed % 50 == 1 || seed % 57 == 1);
+        }
+
+        if (isBlinking) {
             ResourceLocation blinkSkin = ResourceLocation.fromNamespaceAndPath("mca", "skins/face/normal/blink.png");
             if (this.canUse(blinkSkin)) {
                 this.renderModel(poseStack, buffer, packedLight, this.model, 0xFFFFFFFF, blinkSkin, overlay, isVisible, isGlowing);
@@ -78,6 +104,7 @@ public class CitizenFaceLayer extends FaceLayer<AbstractEntityCitizen, CitizenMC
             }
         }
 
+        ResourceLocation faceSkin = this.getSkin(entity);
         if (!(entity instanceof VillagerLike<?> villager) || !this.canUse(faceSkin)) {
             return;
         }

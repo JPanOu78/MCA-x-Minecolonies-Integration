@@ -288,8 +288,11 @@ public class CitizenMCAManager {
                 citizen.refreshDimensions();
 
                 if (citizen.level() instanceof ServerLevel serverLevel) {
+                    net.minecraft.sounds.SoundEvent sound = citizen.isFemale()
+                            ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_YES
+                            : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_YES;
                     serverLevel.playSound(null, citizen.getX(), citizen.getY(), citizen.getZ(),
-                            SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.2F);
+                            sound, SoundSource.NEUTRAL, 1.0F, citizen.isFemale() ? 1.25F : 1.0F);
                     serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                             citizen.getX(), citizen.getY() + 0.8, citizen.getZ(),
                             10, 0.3, 0.3, 0.3, 0.05);

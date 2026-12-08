@@ -207,6 +207,11 @@ public class CitizenMCARenderer {
         model.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         model.applyAgeProportions(ageState);
 
+        boolean isFemale = appearance.isFemale();
+        boolean isAdult = ageState.isAdult();
+        float breastSize = appearance.getBreast();
+        model.setupBreasts(isFemale, isAdult, breastSize);
+
         // 1. Render Base Human Skin Layer (Body and limbs; hide outer clothing layers)
         model.setAllVisible(true);
         model.hat.visible = false;
@@ -215,6 +220,8 @@ public class CitizenMCARenderer {
         model.rightSleeve.visible = false;
         model.leftPants.visible = false;
         model.rightPants.visible = false;
+        model.breasts.visible = isFemale && isAdult && (breastSize > 0.0F);
+        model.breastsWear.visible = false;
 
         ResourceLocation skinTexture = appearance.getBaseSkinTexture();
         if (textureExists(skinTexture)) {
@@ -227,24 +234,15 @@ public class CitizenMCARenderer {
             faceLayer.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch);
         }
 
-        // 3. Render Job/Clothing Layer (Body and limbs; hide head/hat)
-        model.setAllVisible(true);
-        model.head.visible = false;
-        model.hat.visible = false;
-
-        ResourceLocation clothingTexture = appearance.getClothingTexture(jobName);
-        if (textureExists(clothingTexture)) {
-            VertexConsumer clothingConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(clothingTexture));
-            model.renderToBuffer(poseStack, clothingConsumer, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-        }
-
-        // 4. Render Hair Layer with Hair Color Tinting and Layered Hair Support
+        // 3. Render Hair Layer with Hair Color Tinting and Layered Hair Support (Rendered before clothing hat so hats sit on top!)
         model.setAllVisible(false);
         model.head.visible = true;
         model.hat.visible = true;
-        model.head.xScale *= 1.03F;
-        model.head.yScale *= 1.03F;
-        model.head.zScale *= 1.03F;
+        model.breasts.visible = false;
+        model.breastsWear.visible = false;
+        model.head.xScale *= 1.008F;
+        model.head.yScale *= 1.008F;
+        model.head.zScale *= 1.008F;
 
         int hairColor = appearance.getHairColor();
         boolean renderedHair = false;
@@ -262,21 +260,29 @@ public class CitizenMCARenderer {
             }
         }
 
-        if (hairStyle != null) {
-            for (LayeredHair.Category category : LayeredHair.Category.RENDER_ORDER) {
-                String layerStr = null;
-                if (entity instanceof VillagerLike<?> vl) {
-                    layerStr = vl.getLayeredHair(category);
-                }
-                if (layerStr == null || layerStr.isBlank()) {
-                    layerStr = hairStyle.layer(category);
-                }
-                if (layerStr != null && !layerStr.isBlank()) {
-                    ResourceLocation tex = resolveHairResource(layerStr);
-                    if (textureExists(tex)) {
-                        renderedHair = true;
-                        VertexConsumer hairConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(tex));
-                        model.renderToBuffer(poseStack, hairConsumer, packedLight, OverlayTexture.NO_OVERLAY, hairColor);
+        // Check layered hair on entity first (from editor or saved genetics)
+        for (LayeredHair.Category category : LayeredHair.Category.RENDER_ORDER) {
+            String layerStr = null;
+            if (entity instanceof VillagerLike<?> vl) {
+                layerStr = vl.getLayeredHair(category);
+            }
+            if ((layerStr == null || layerStr.isBlank()) && hairStyle != null) {
+                layerStr = hairStyle.layer(category);
+            }
+            if (layerStr != null && !layerStr.isBlank()) {
+                ResourceLocation tex = resolveHairResource(layerStr);
+                if (textureExists(tex)) {
+                    renderedHair = true;
+                    VertexConsumer hairConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(tex));
+                    model.renderToBuffer(poseStack, hairConsumer, packedLight, OverlayTexture.NO_OVERLAY, hairColor);
+
+                    // Overlay texture (accessories in layered hair, e.g. ribbons or pins)
+                    if (layerStr.endsWith(".png")) {
+                        ResourceLocation overlayTex = resolveHairResource(layerStr.substring(0, layerStr.length() - 4) + "_overlay.png");
+                        if (textureExists(overlayTex)) {
+                            VertexConsumer overlayConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(overlayTex));
+                            model.renderToBuffer(poseStack, overlayConsumer, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                        }
                     }
                 }
             }
@@ -290,9 +296,22 @@ public class CitizenMCARenderer {
             }
         }
 
-        model.head.xScale /= 1.03F;
-        model.head.yScale /= 1.03F;
-        model.head.zScale /= 1.03F;
+        model.head.xScale /= 1.008F;
+        model.head.yScale /= 1.008F;
+        model.head.zScale /= 1.008F;
+
+        // 4. Render Job/Clothing Layer (Body, limbs, clothing headwear/hat; sits on top of hair and covers female chest)
+        model.setAllVisible(true);
+        model.head.visible = false;
+        model.hat.visible = true;
+        model.breasts.visible = isFemale && isAdult && (breastSize > 0.0F);
+        model.breastsWear.visible = isFemale && isAdult && (breastSize > 0.0F);
+
+        ResourceLocation clothingTexture = appearance.getClothingTexture(jobName);
+        if (textureExists(clothingTexture)) {
+            VertexConsumer clothingConsumer = buffer.getBuffer(RenderType.entityCutoutNoCull(clothingTexture));
+            model.renderToBuffer(poseStack, clothingConsumer, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        }
 
         // Reset all parts visible for armor and held items
         model.setAllVisible(true);

@@ -1,8 +1,95 @@
 # Changelog - MCA x Minecolonies
 
-## [1.0.4] - Immersive Skin Library Support & Custom Outfit Persistence
+## [1.0.7] - 1.20.1 Forge Mixin Refmap & Mandatory Dependency Hotfix
+
+### Added & Changed
+- **Automatic `neoforge.mods.toml` Version Synchronization (1.21.1 NeoForge):**
+  - Configured Gradle `processResources` to automatically expand `mod_version` from `gradle.properties` into `META-INF/neoforge.mods.toml`.
 
 ### Fixed
+- **Fixed Launch Crash on Forge 1.20.1 (`InvalidInjectionException` / Missing Refmap):**
+  - Enabled Mixin SRG remapping on vanilla-overridden target methods in `AbstractEntityCitizenMixin` (`defineSynchedData`, `aiStep`), `EntityCitizenMixin` (`addAdditionalSaveData`, `readAdditionalSaveData`), and `InteractScreenMixin` (`mouseClicked`) so `mcaminecolonies.refmap.json` is properly generated and packaged in the 1.20.1 release JAR.
+- **Added Missing Mandatory Dependencies (`mods.toml` & `neoforge.mods.toml`):**
+  - Declared `mca` (`[7.5.0,)`) as a required dependency on both 1.21.1 NeoForge and 1.20.1 Forge (plus `architectury` `[9.0.0,)` on 1.20.1 Forge) so the loader displays a clear missing-mod message instead of crashing when MCA Reborn is not installed.
+
+## [1.0.6] - Dual-Version MCA Reborn Compatibility (7.7.36 & 7.8.0-beta.1 / 7.7.2 & 7.7.3)
+
+### Added & Changed
+- **Dual-Version MCA Reborn Runtime Bridge (1.21.1 NeoForge):**
+  - Added automatic runtime detection (`ColonyBuildingSyncHandler.IS_MCA_780`) with isolated bridges (`Mca780BuildingBridge` and `Mca7736BuildingBridge`) so a single 1.21.1 JAR (`mcaminecolonies-neoforge-1.21.1-1.0.6.jar`) seamlessly supports both **MCA Reborn `7.7.36`** (`BuildingFloorRegion` API) and **MCA Reborn `7.8.0-beta.1+`** (`FloorGeometry` / `Village.registerStructure` API).
+  - Kept all existing systems intact across both MCA versions: 55-hut to 10-category Blueprint mapping, Schematic-based Auto Scan without MCA min/max size limits, citizen 3D rendering, genetics, age scaling, dialogue, gifting, and colony adoption.
+- **MCA Reborn `7.7.2` & `7.7.3` Support (1.20.1 Forge):**
+  - Updated 1.20.1 Forge build (`mcaminecolonies-forge-1.20.1-1.0.6.jar`) and verified compatibility with both `7.7.2+1.20.1` and `7.7.3+1.20.1`.
+- **Distinct Loader & Game Version Artifact Naming:**
+  - Standardized JAR names to `mcaminecolonies-neoforge-1.21.1-1.0.6.jar` and `mcaminecolonies-forge-1.20.1-1.0.6.jar`.
+
+### Fixed
+- Removed obsolete `BuildingInvoker`, `BuildingFloorRegionInvoker`, and `VillageManagerMixin.onRescanStructure` hooks that conflicted with MCA Reborn `7.8.0-beta.1`, replacing legacy `7.7.36` calls with lazy reflection in `Mca7736BuildingBridge`.
+
+## [1.0.5] - MineColonies Blueprint Integration, Schematic Auto Scan & 1.20.1 Forge Port
+
+### Added & Changed
+- **Full 55 MineColonies Hut to MCA Blueprint Integration (Schematic Bounding Box):**
+  - Integrated all 55 MineColonies colony huts directly into MCA Reborn's Blueprint system (`BlueprintScreen` / `BlueprintMapGeometry`) by synchronizing huts into MCA `Building` and `Structure` data with generated `BuildingFloorRegion` footprints.
+  - Mapped all 55 huts across MCA's 10 visible Blueprint categories (`visible: true`):
+    - **`big_house` (34 huts):** `townhall`, `residence`, `barrackstower`, `guardtower`, `gatehouse`, `fletcher`, `stonesmeltery`, `stonemason`, `crusher`, `miner`, `simplequarry`, `mediumquarry`, `largequarry`, `concretemixer`, `glassblower`, `builder`, `postbox`, `stash`, `deliveryman`, `farmer`, `plantation`, `composter`, `lumberjack`, `sawmill`, `fisherman`, `shepherd`, `cowboy`, `swineherder`, `chickenherder`, `rabbithutch`, `stable`, `beekeeper`, `sifter`, `netherworker`.
+    - **`inn` (4 huts):** `tavern`, `cook` (Dining Hall), `kitchen`, `baker`.
+    - **`armory` (3 huts):** `barracks`, `combatacademy`, `archery`.
+    - **`blacksmith` (3 huts):** `blacksmith`, `smeltery`, `mechanic`.
+    - **`library` (4 huts):** `library`, `school`, `university`, `enchanter`.
+    - **`infirmary` (2 huts):** `hospital`, `alchemist`.
+    - **`storage` (1 hut):** `warehouse`.
+    - **`graveyard` (1 hut):** `graveyard`.
+    - **`music_store` (3 huts):** `florist`, `dyer`, `mysticalsite`.
+    - **`prison`:** Dynamic compatibility with prison, jail, and dungeon addons.
+- **Schematic-Based Auto Scan (No MCA Size Limits):**
+  - Added `VillageManagerMixin` to hook `VillageManager.tick()`, `processBuilding`, `fullScan`, and `rescanStructure` for MineColonies colonies.
+  - When Auto Scan is enabled on a colony's MCA Village, the server automatically scans and syncs all huts every 100 ticks using exact MineColonies schematic bounds (`getCorners()` -> `calculateCorners()` -> `getInWorldCorners()` -> `getSchematicCorners()`), completely bypassing MCA Reborn's `minBuildingSize`, `maxBuildingSize`, and `maxBuildingRadius` limits.
+  - Added `ReportBuildingMessageMixin` so clicking **Auto Scan**, **Full Scan**, or **Add Building** on the Blueprint screen toggles Auto Scan or immediately syncs colony buildings from schematic bounds with English-only status notifications.
+- **Colony & Blueprint Data Synchronization (`ColonyBuildingSyncHandler`):**
+  - Hooked `GetVillageRequest` to detect the active MineColonies colony and synchronize colony name, citizen population, bed capacity, and building footprints to the Blueprint UI.
+  - Linked village renaming (`RenameVillageMessageMixin`) so renaming a village on the Blueprint screen updates the MineColonies colony name.
+  - Assigned `mainRoomId` and `logicalBuildingId` (`StructureAccessor`) with Town Hall prioritized as the village main room so all room outlines and icons render on the map.
+- **Minecraft 1.20.1 (Forge 47.3.0) Port:**
+  - Added full 1.20.1 Forge support (`mcaminecolonies-forge-1.20.1-1.0.5.jar`) with complete feature parity: MCA citizen rendering, genetics, age scaling, dialogue, gifting, relationships, adoption, and Schematic-based Blueprint Auto Scan.
+
+### Fixed
+- **Missing Town Hall & Dining Hall on Blueprint & "Building too small!" / "Existing building updated!" Errors:**
+  - Fixed an issue where newly placed, unbuilt, or open-roof huts (including Town Hall and Dining Hall) returned single-block `(pos, pos)` corners from MineColonies and failed to appear on the Blueprint map.
+  - Added automatic schematic corner calculation (`b.calculateCorners()`), TileEntity corner fallback, and safe footprint synthesis when schematic data is not yet initialized.
+  - Intercepted `ReportBuildingMessage` and `VillageManager.processBuilding` inside MineColonies colonies so MCA's vanilla room flood-fill scanner never overwrites huts or triggers false `Building too small!` / `Existing building updated!` errors.
+- **Multi-Colony & Multi-Village Switching (`resolvePlayerColony`):**
+  - Fixed an issue where moving to another colony or village kept displaying the previous colony's Blueprint. Colony resolution now checks claimed chunks, exact building positions, nearest hut proximity, and colony territory bounds.
+- **Mod Version Metadata & Localization:**
+  - Updated `neoforge.mods.toml` version to `1.0.5` and replaced all in-game system notifications with English-only messages.
+
+## [1.0.4] - Immersive Skin Library Support, 3D Female Model Geometry, Layer Parity & Gender Voices
+
+### Added
+- **3D Female Breasts & BreastsWear Geometry:**
+  - Added authentic 3D `breasts` and `breastsWear` (breastplate) model parts to `CitizenMCAModel` matching MCA Reborn's `VillagerEntityBaseModelMCA` and `VillagerEntityModelMCA`.
+  - Implemented exact MCA positioning and angle transformations (`0.9424779F` x-rotation, y/z dynamic depth scaling based on `breastSize` genetics) synchronized with `body.translateAndRotate()`.
+  - Guaranteed clothing coverage: in the clothing pass, both `breasts` and `breastsWear` are rendered with the clothing texture, ensuring female citizens are never naked or missing chest layers.
+
+### Fixed
+- **In-World Headwear & Clothing Hat Layer Order Parity:**
+  - Fixed an issue where hats, caps, and headwear from civilian outfits (e.g., Casual #2 leather cap) disappeared in-world while showing in the MCA Editor.
+  - Reordered render pipeline in `CitizenMCARenderer`: hair is now rendered before clothing so clothing hats (`model.hat` at 0.5F dilation) sit naturally on top of hairstyles, with bangs sticking out from underneath.
+  - Fixed layered hair rendering to check individual `vl.getLayeredHair(category)` pieces directly across `RENDER_ORDER` (`BASE`, `BANGS`, `BACK`, `FRONT`, `EXTRA`), preventing false fallback to solid classic hair blocks.
+- **Eye & Face Layer Parity & Permanent Blinking Fix:**
+  - Resolved an issue where characters rendered with closed black eyelid slits (`blink.png`) instead of open eyes with sclera, blue irises, and eyelashes.
+  - Filtered out `blink.png` from `FaceList.pick("normal", gene)` to guarantee selection of valid open-eye faces (`0.png` - `10.png`).
+  - Removed permanent `faceSkin.getPath().contains("blink")` check in `CitizenFaceLayer`, ensuring blinking only occurs during actual sleep, death, or periodic 1-tick eyelid blinks.
+  - Set `isTranslucent()` to `true` in `CitizenFaceLayer` matching MCA Reborn, enabling smooth alpha blending for iris highlights and pupils.
+- **Needle & Thread Wardrobe GUI & Outfit Customization:**
+  - Fixed an issue where right-clicking with Needle & Thread (`mca:needle_and_thread`) failed to change outfits or open the wardrobe screen.
+  - Right-clicking now opens MCA's authentic `NeedleScreen` wardrobe GUI via `OpenGuiRequest(Type.NEEDLE_AND_THREAD)`, allowing players to visually browse and select outfits.
+  - Shift-Right-Clicking toggles `clothingLocked`, keeping the selected casual outfit active regardless of colony job assignments.
+  - Fixed `EntityCitizenMixin` to properly persist casual outfits (`/none/` paths) into `customClothes` and lock clothing upon selection.
+- **Dialogue & Interaction Voice Gender Parity:**
+  - Fixed an issue where female citizens played deep male villager sounds during dialogue and interactions.
+  - Implemented `isFemaleCitizen()` helper in `CitizenDialogueHandler` and `CitizenCommandHandler` prioritizing genetic gender (`Genetics.getGender()`) and `data.isFemale()`, ensuring female voices (`VILLAGER_FEMALE_...`) and female pitch (1.15F) play consistently.
+  - Synchronized `citizen.getCitizenData().setGender()` across editor sync requests and entity data saving.
 - **Immersive Library Clothing, Skin & Hair Support (Naked Body Bug):**
   - Resolved an issue where equipping outfits or skins from the MCA Skin Library (`SkinLibraryScreen` / Immersive Library) caused citizens to render completely naked.
   - **Dynamic Texture Recognition:** Updated `CitizenMCARenderer.textureExists()` to permit dynamic `immersive_library` textures (which are loaded into Minecraft's `TextureManager` rather than static `ResourceManager` files), preventing clothing and skin layers from being skipped during render passes.

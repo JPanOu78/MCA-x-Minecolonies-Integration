@@ -69,7 +69,8 @@ public class CitizenGiftHelper {
         // 3. Check fatigue: if citizen is exhausted from too many interactions, reject gift
         CitizenMCAData data = CitizenMCAManager.getData(citizen);
         if (data != null && data.getFatigue() >= 4) {
-            citizen.level().playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+            net.minecraft.sounds.SoundEvent noSound = citizen.isFemale() ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+            citizen.level().playSound(null, citizen.blockPosition(), noSound, SoundSource.NEUTRAL, 1.0F, citizen.isFemale() ? 1.15F : 0.95F);
             if (citizen.level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.ANGRY_VILLAGER, citizen.getX(), citizen.getEyeY() + 0.5, citizen.getZ(), 5, 0.3, 0.3, 0.3, 0.1);
             }
@@ -137,7 +138,8 @@ public class CitizenGiftHelper {
         citizen.level().broadcastEntityEvent(citizen, (byte) 16); // Heart particles
 
         if (finalResponse == Response.BEST) {
-            citizen.level().playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.0F, 1.3F);
+            net.minecraft.sounds.SoundEvent yesSound = citizen.isFemale() ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_YES : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_YES;
+            citizen.level().playSound(null, citizen.blockPosition(), yesSound, SoundSource.NEUTRAL, 1.0F, citizen.isFemale() ? 1.15F : 0.95F);
         } else {
             citizen.level().playSound(null, citizen.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.NEUTRAL, 0.6F, 1.2F);
         }
@@ -197,7 +199,8 @@ public class CitizenGiftHelper {
 
     private static void rejectGift(ServerPlayer player, AbstractEntityCitizen citizen, String translationKey) {
         citizen.level().broadcastEntityEvent(citizen, (byte) 15); // Angry particles
-        citizen.level().playSound(null, citizen.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1.0F, 1.0F);
+        net.minecraft.sounds.SoundEvent noSound = citizen.isFemale() ? net.conczin.mca.registry.SoundsMCA.VILLAGER_FEMALE_NO : net.conczin.mca.registry.SoundsMCA.VILLAGER_MALE_NO;
+        citizen.level().playSound(null, citizen.blockPosition(), noSound, SoundSource.NEUTRAL, 1.0F, citizen.isFemale() ? 1.15F : 0.95F);
         player.sendSystemMessage(Component.literal("<" + citizen.getDisplayName().getString() + "> ")
                 .append(Component.translatable(translationKey)));
     }
