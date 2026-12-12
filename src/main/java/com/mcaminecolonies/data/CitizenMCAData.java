@@ -31,6 +31,8 @@ public class CitizenMCAData {
     private boolean clothingLocked;
     private int eyeColor = -1;
     private int eyeColorLeft = -1;
+    private String eyeTexture;
+    private int eyeHeight;
     private float breast = 0.5F;
     private float size = 0.5F;
     private float width = 0.5F;
@@ -245,6 +247,10 @@ public class CitizenMCAData {
         tag.putBoolean("ClothingLocked", this.clothingLocked);
         tag.putInt("EyeColor", this.eyeColor);
         tag.putInt("EyeColorLeft", this.eyeColorLeft);
+        if (this.eyeTexture != null && !this.eyeTexture.isBlank()) {
+            tag.putString("EyeTexture", this.eyeTexture);
+        }
+        tag.putInt("EyeHeight", this.eyeHeight);
         tag.putFloat("Breast", this.breast);
         tag.putFloat("Size", this.size);
         tag.putFloat("Width", this.width);
@@ -307,6 +313,12 @@ public class CitizenMCAData {
             data.eyeColorLeft = tag.getInt("EyeColorLeft");
         } else {
             data.eyeColorLeft = data.eyeColor;
+        }
+        if (tag.contains("EyeTexture", 8)) {
+            data.eyeTexture = tag.getString("EyeTexture");
+        }
+        if (tag.contains("EyeHeight", 99)) {
+            data.eyeHeight = tag.getInt("EyeHeight");
         }
         if (tag.contains("Breast", 99)) data.breast = tag.getFloat("Breast");
         if (tag.contains("Size", 99)) data.size = tag.getFloat("Size");
@@ -600,6 +612,22 @@ public class CitizenMCAData {
 
     public void setEyeColorLeft(int eyeColorLeft) {
         this.eyeColorLeft = eyeColorLeft;
+    }
+
+    public String getEyeTexture() {
+        return eyeTexture;
+    }
+
+    public void setEyeTexture(String eyeTexture) {
+        this.eyeTexture = eyeTexture;
+    }
+
+    public int getEyeHeight() {
+        return eyeHeight;
+    }
+
+    public void setEyeHeight(int eyeHeight) {
+        this.eyeHeight = Math.max(-1, Math.min(1, eyeHeight));
     }
 
     public float getBreast() {

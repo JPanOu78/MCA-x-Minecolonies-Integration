@@ -39,7 +39,9 @@ public class VillageManagerMixin {
                 colony = b.getColony();
             }
         }
-        if (colony != null) {
+        // Only intercept MCA's vanilla scanner when the position is inside a MineColonies hut.
+        // Custom non-MineColonies buildings inside the colony can be scanned and added normally by MCA!
+        if (colony != null && ColonyBuildingSyncHandler.isInsideMineColoniesHut(colony, pos)) {
             Village village = ColonyBuildingSyncHandler.getOrCreateColonyVillage(colony, this.world);
             if (village.isAutoScan()) {
                 ColonyBuildingSyncHandler.syncColonyToMCAVillage(colony, this.world);
@@ -48,14 +50,21 @@ public class VillageManagerMixin {
         }
     }
 
-    @Inject(method = "fullScan", at = @At("HEAD"), cancellable = true)
-    private void onFullScan(Village village, CallbackInfoReturnable<Building.validationResult> cir) {
+    @Inject(method = "fullScan", at = @At("HEAD"))
+    private void onFullScanHead(Village village, CallbackInfoReturnable<Building.validationResult> cir) {
+        if (ColonyBuildingSyncHandler.isColonyVillage(village)) {
+            // Temporarily clear MineColonies huts so MCA's fullScan only rescans custom player buildings
+            ColonyBuildingSyncHandler.clearColonySyncedHuts(village);
+        }
+    }
+
+    @Inject(method = "fullScan", at = @At("RETURN"))
+    private void onFullScanReturn(Village village, CallbackInfoReturnable<Building.validationResult> cir) {
         if (ColonyBuildingSyncHandler.isColonyVillage(village)) {
             IColony colony = ColonyBuildingSyncHandler.getColonyForVillage(village, this.world);
             if (colony != null) {
                 ColonyBuildingSyncHandler.syncColonyToMCAVillage(colony, this.world);
             }
-            cir.setReturnValue(Building.validationResult.SUCCESS);
         }
     }
 }

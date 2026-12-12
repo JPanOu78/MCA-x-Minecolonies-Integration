@@ -13,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.conczin.mca.Config;
 import net.conczin.mca.entity.VillagerLike;
+import net.conczin.mca.entity.ai.Traits;
 import net.conczin.mca.entity.ai.relationship.Gender;
 import net.conczin.mca.resources.HairStyleList;
 import net.conczin.mca.resources.data.skin.HairStyle;
@@ -50,16 +51,11 @@ public class CitizenMCARenderer {
     private static ItemInHandLayer<AbstractEntityCitizen, CitizenMCAModel> defaultItemLayer;
     private static ItemInHandLayer<AbstractEntityCitizen, CitizenMCAModel> slimItemLayer;
 
-    private static CitizenFaceLayer defaultFaceLayer;
-    private static CitizenFaceLayer slimFaceLayer;
-    private static CitizenMCAModel defaultFaceModel;
-    private static CitizenMCAModel slimFaceModel;
-
     private static final Map<ResourceLocation, Boolean> TEXTURE_EXISTS_CACHE = new ConcurrentHashMap<>();
 
     public static boolean textureExists(ResourceLocation loc) {
         if (loc == null) return false;
-        if (loc.getNamespace().equals("immersive_library")) {
+        if (loc.getNamespace().equals("immersive_library") || loc.getPath().startsWith("dynamic/")) {
             return true;
         }
         return TEXTURE_EXISTS_CACHE.computeIfAbsent(loc, key -> {
@@ -93,12 +89,6 @@ public class CitizenMCARenderer {
 
                 defaultItemLayer = new ItemInHandLayer<>(defaultParent, itemInHandRenderer);
                 slimItemLayer = new ItemInHandLayer<>(slimParent, itemInHandRenderer);
-
-                defaultFaceModel = new CitizenMCAModel(CitizenMCAModel.createLayerDefinition(false).bakeRoot(), false);
-                slimFaceModel = new CitizenMCAModel(CitizenMCAModel.createLayerDefinition(true).bakeRoot(), true);
-
-                defaultFaceLayer = new CitizenFaceLayer(defaultParent, defaultFaceModel, "normal");
-                slimFaceLayer = new CitizenFaceLayer(slimParent, slimFaceModel, "normal");
             }
         }
     }
@@ -136,15 +126,7 @@ public class CitizenMCARenderer {
                 appearance.isSlimModel() ? slimArmorLayer : defaultArmorLayer;
         ItemInHandLayer<AbstractEntityCitizen, CitizenMCAModel> itemLayer =
                 appearance.isSlimModel() ? slimItemLayer : defaultItemLayer;
-        CitizenFaceLayer faceLayer =
-                appearance.isSlimModel() ? slimFaceLayer : defaultFaceLayer;
-        CitizenMCAModel faceModel =
-                appearance.isSlimModel() ? slimFaceModel : defaultFaceModel;
         CitizenAgeState ageState = appearance.getAgeState();
-
-        if (faceModel != null) {
-            faceModel.applyAgeProportions(ageState);
-        }
 
         poseStack.pushPose();
 
@@ -229,10 +211,8 @@ public class CitizenMCARenderer {
             model.renderToBuffer(poseStack, skinConsumer, packedLight, OverlayTexture.NO_OVERLAY, appearance.getSkinColor());
         }
 
-        // 2. Render Face / Expression Layer
-        if (faceLayer != null) {
-            faceLayer.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch);
-        }
+        // 2. Render Face / Expression Layer (version-agnostic: supports MCA 7.7.36 through 7.8.1+)
+        CitizenFaceLayer.render(poseStack, buffer, packedLight, entity, model, appearance, partialTicks);
 
         // 3. Render Hair Layer with Hair Color Tinting and Layered Hair Support (Rendered before clothing hat so hats sit on top!)
         model.setAllVisible(false);
@@ -245,6 +225,9 @@ public class CitizenMCARenderer {
         model.head.zScale *= 1.008F;
 
         int hairColor = appearance.getHairColor();
+        if (entity instanceof VillagerLike<?> vl && vl.getTraits() != null && vl.getTraits().hasTrait(Traits.RAINBOW)) {
+            hairColor = CitizenFaceLayer.rainbowColor(entity, 0, partialTicks);
+        }
         boolean renderedHair = false;
 
         String styleId = appearance.getHairStyleId();

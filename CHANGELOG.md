@@ -1,5 +1,27 @@
 # Changelog - MCA x Minecolonies
 
+## [1.0.9-Hotfix] - MCA Reborn 7.8.1+ Dual-Era Compatibility & Mixin Hotfix
+
+### Fixed
+- **Full Dual-Era MCA Reborn Compatibility (`7.7.36` through `7.8.1+` / latest GitHub `dev/1.21.1`):**
+  - **Fixed `BabyItemMixin` Startup Crash (`InvalidInjectionException`):** Added dual-version `@Inject(..., require = 0)` explicit method descriptors for `BabyItem.birthChild` supporting both MCA `7.7.36` (`(ItemStack, ServerLevel, ServerPlayer) -> VillagerEntityMCA`) and MCA `7.8.0+ / 7.8.1` (`(ItemStack, ServerLevel, Player, Vec3, BlockPos) -> Optional<VillagerEntityMCA>`).
+  - **Fixed Citizen Rendering & Genetics Crashes on MCA `7.8.1+` (`NoSuchFieldError`, `NoClassDefFoundError`, `NoSuchMethodError`, `IllegalAccessError`):**
+    - Added feature-detected `McaEyeCompat` + isolated `Mca781EyeBridge` to bridge the removed `Genetics.FACE` gene and `FaceList` (`7.7.36`..`7.8.0-beta.5`) with MCA `7.8.1`'s new `VillagerLike.EYE_TEXTURE`, `EYE_HEIGHT`, `EyeStyles`, and `EyeGenetics` APIs.
+    - Rewrote `CitizenFaceLayer` into a standalone renderer (no longer subclassing MCA's refactored `FaceLayer`) delegating to `Mca781FaceRenderer` (full 3-tone shading, eye height shifting, heterochromia, and rainbow eyes via public `EyeTextureLayers` + `ClientAppearanceCatalog` APIs) or reflection-backed `McaLegacyFaceRenderer` (`SCLERA`/`IRIS`/`DETAILS` for `7.7.36`..`7.8.0-beta.5`).
+    - Added `eyeTexture` and `eyeHeight` persistence to `CitizenMCAData`, `AbstractEntityCitizenMixin`, `EntityCitizenMixin`, and `ColonyAdoptionHelper`, plus `Traits.RAINBOW` hair color support in `CitizenMCARenderer`.
+  - **Fixed Mixin & Lifecycle Regressions Across `7.7.36`–`7.8.1+`:**
+    - Removed duplicate `Genetics`/`Traits`/`VillagerBrain.createTrackedData` registration in `AbstractEntityCitizenMixin` (already registered by `VillagerLike.createTrackedData` in both `7.7.36` and `7.8.1`).
+    - Overrode both `validateClothes()` (`7.7.36`) and `validateAppearance()` (`7.8.1+`) in `AbstractEntityCitizenMixin` so MCA never resets custom citizen appearance on reload.
+    - Split legacy `refreshEyeLeftColor` into a `require = 0` hook in `VillagerEditorScreenMixin` and synced `EyeTexture` / `EyeHeight` to the editor preview entity on `7.8.1+`.
+
+## [1.0.9] - Custom Player MCA Buildings Alongside MineColonies Huts
+
+### Added & Changed
+- **Hybrid Colony & Custom MCA Building Support:**
+  - Players can now build their own custom non-MineColonies houses and structures inside a MineColonies colony and register, edit, force-type, or remove them using MCA Reborn's Blueprint item directly within the same MCA x MineColonies Village.
+  - Isolated MineColonies-synced huts into a dedicated high ID range (`COLONY_HUT_ID_OFFSET = 100000`) so Auto Scan and colony refreshes (`clearColonySyncedHuts`) only update MineColonies huts and preserve all custom player-added MCA buildings (`ID < 100000`).
+  - Added position-aware Blueprint interception (`ColonyBuildingSyncHandler.isInsideMineColoniesHut`) in `ReportBuildingMessageMixin` and `VillageManagerMixin`: standing inside a MineColonies hut syncs colony huts from schematic bounds, while standing inside a custom player building passes through to MCA's native scanner and room editor.
+
 ## [1.0.7] - 1.20.1 Forge Mixin Refmap & Mandatory Dependency Hotfix
 
 ### Added & Changed

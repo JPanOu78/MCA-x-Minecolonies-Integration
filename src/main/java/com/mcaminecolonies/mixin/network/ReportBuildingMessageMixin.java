@@ -41,11 +41,29 @@ public class ReportBuildingMessageMixin {
             return;
         }
 
-        // For FULL_SCAN, ADD_BUILDING, ADD_ROOM, UPDATE_ROOM, etc., always scan directly from MineColonies schematics
-        // without enforcing MCA Reborn's min/max building size limits.
-        ColonyBuildingSyncHandler.syncColonyToMCAVillage(colony, level);
-        ColonyBuildingSyncHandler.sendVillageResponse(player, colony, village);
-        player.displayClientMessage(Component.literal("§a[MineColonies] Colony buildings synced from Schematic bounds"), true);
-        ci.cancel();
+        if (action == ReportBuildingMessage.Action.FULL_SCAN) {
+            ColonyBuildingSyncHandler.syncColonyToMCAVillage(colony, level);
+            ColonyBuildingSyncHandler.sendVillageResponse(player, colony, village);
+            player.displayClientMessage(Component.literal("§a[MineColonies] Colony buildings synced from Schematic bounds"), true);
+            ci.cancel();
+            return;
+        }
+
+        // If the player is standing inside a MineColonies hut, sync colony huts from schematic bounds
+        // instead of running MCA's vanilla room scanner (which fails on roofless/unbuilt huts).
+        if (ColonyBuildingSyncHandler.isInsideMineColoniesHut(colony, player.blockPosition())) {
+            ColonyBuildingSyncHandler.syncColonyToMCAVillage(colony, level);
+            ColonyBuildingSyncHandler.sendVillageResponse(player, colony, village);
+            player.displayClientMessage(Component.literal("§a[MineColonies] Colony buildings synced from Schematic bounds"), true);
+            ci.cancel();
+            return;
+        }
+
+        // Otherwise, the player is in a custom non-MineColonies building inside the colony:
+        // ensure the colony's MCA Village exists with valid bounds so MCA adds/edits their custom
+        // building directly inside the same MCA x MineColonies Village!
+        if (village.getBuildings().isEmpty()) {
+            ColonyBuildingSyncHandler.syncColonyToMCAVillage(colony, level);
+        }
     }
 }

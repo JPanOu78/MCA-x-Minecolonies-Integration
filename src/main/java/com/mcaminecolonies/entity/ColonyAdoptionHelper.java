@@ -1,5 +1,6 @@
 package com.mcaminecolonies.entity;
 
+import com.mcaminecolonies.compat.McaEyeCompat;
 import com.mcaminecolonies.data.CitizenMCAData;
 import com.mcaminecolonies.data.CitizenMCAManager;
 import com.minecolonies.api.colony.ICitizenData;
@@ -100,6 +101,16 @@ public class ColonyAdoptionHelper {
                 data.setHairExtra(mcaVillager.getHairExtra());
                 data.setEyeColor(mcaVillager.getEyeDye());
                 data.setEyeColorLeft(mcaVillager.getEyeLeftDye());
+                if (McaEyeCompat.HAS_MODERN_EYE_SYSTEM) {
+                    net.minecraft.resources.ResourceLocation eyeTex = McaEyeCompat.getEyeTexture(mcaVillager);
+                    if (eyeTex != null) {
+                        data.setEyeTexture(eyeTex.toString());
+                    }
+                    data.setEyeHeight(McaEyeCompat.getEyeHeightOffset(mcaVillager));
+                    if (newCitizen instanceof net.conczin.mca.entity.VillagerLike<?> newVl) {
+                        McaEyeCompat.copyModernEyes(mcaVillager, newVl);
+                    }
+                }
                 if (mcaVillager.getTraits() != null) {
                     for (var t : mcaVillager.getTraits().getTraits()) {
                         data.addTrait(t.getId().toString());

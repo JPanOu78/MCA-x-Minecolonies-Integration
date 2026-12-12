@@ -1,5 +1,6 @@
 package com.mcaminecolonies.client.appearance;
 
+import com.mcaminecolonies.compat.McaEyeCompat;
 import com.mcaminecolonies.data.CitizenMCAData;
 import com.mcaminecolonies.data.CitizenMCAManager;
 import com.minecolonies.api.entity.citizen.AbstractEntityCitizen;
@@ -75,7 +76,7 @@ public class CitizenAppearance {
                 if (skinGene > 0.0F) {
                     vSkinIndex = (int) Math.min(4.0F, Math.max(0.0F, skinGene * 5.0F));
                 }
-                float faceGene = vl.getGenetics().getGene(Genetics.FACE);
+                float faceGene = McaEyeCompat.getLegacyFaceGene(vl.getGenetics());
                 if (faceGene > 0.0F) {
                     vFaceIndex = (int) Math.min(10.0F, Math.max(0.0F, faceGene * 11.0F));
                 }
@@ -258,27 +259,15 @@ public class CitizenAppearance {
         );
     }
 
+    public int getFaceIndex() {
+        return faceIndex;
+    }
+
     public ResourceLocation getFaceTexture(AbstractEntityCitizen entity) {
-        if (entity instanceof VillagerLike<?> vl && vl.getGenetics() != null) {
-            try {
-                net.conczin.mca.resources.FaceList faceList = net.conczin.mca.resources.FaceList.getInstance();
-                if (faceList != null) {
-                    float gene = vl.getGenetics().getGene(Genetics.FACE);
-                    ResourceLocation picked = faceList.pick("normal", gene);
-                    if (picked != null && !picked.getPath().contains("blink")) {
-                        return picked;
-                    }
-                    int faceIdx = Math.min(10, Math.max(0, (int) (gene * 11.0F)));
-                    return ResourceLocation.fromNamespaceAndPath("mca", "skins/face/normal/" + faceIdx + ".png");
-                }
-            } catch (Exception ignored) {
-            }
+        if (entity instanceof VillagerLike<?> vl) {
+            return McaEyeCompat.resolveFaceTexture(vl, "normal", faceIndex);
         }
-        int faceIdx = (faceIndex % 11 + 11) % 11;
-        return ResourceLocation.fromNamespaceAndPath(
-            "mca",
-            "skins/face/normal/" + faceIdx + ".png"
-        );
+        return McaEyeCompat.legacyIndexToEyeTexture(faceIndex);
     }
 
     public ResourceLocation getHairTexture() {

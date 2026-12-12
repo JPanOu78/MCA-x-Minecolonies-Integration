@@ -60,6 +60,7 @@ Rather than running as two disconnected systems, this mod builds a bidirectional
 *Synchronizes MineColonies huts directly into MCA Reborn's Blueprint map.*
 - **10 Visible Blueprint Categories**: Automatically maps all 55 MineColonies huts into MCA's 10 visible Blueprint building types (`big_house`, `inn`, `armory`, `blacksmith`, `library`, `infirmary`, `storage`, `graveyard`, `prison`, `music_store`).
 - **Schematic-Based Auto Scan (No Size Limits)**: Auto Scan and manual Scan/Add Building read MineColonies schematic bounding boxes directly (`getCorners()` / `calculateCorners()`), completely bypassing MCA Reborn's `minBuildingSize`, `maxBuildingSize`, and `maxBuildingRadius` limits. Works even on roofless, unsealed, or newly placed huts.
+- **Hybrid Custom MCA Buildings**: Players can build and add their own non-MineColonies houses or rooms via the MCA Blueprint inside the same MCA x MineColonies Village; custom buildings are preserved across Auto Scans and colony refreshes.
 - **Live Colony Sync**: Synchronizes colony name, citizen count, bed capacity, and village renaming between the MCA Blueprint and MineColonies, and accurately switches maps when moving between different colonies or vanilla MCA villages.
 
 ---
@@ -80,7 +81,7 @@ Rather than running as two disconnected systems, this mod builds a bidirectional
 | **Minecraft** | `1.21.1` | Java Edition (Java 21) |
 | **NeoForge** | `21.1.x`+ | Mod Loader |
 | **MineColonies** | `1.21.1` | Plus dependencies (`Structurize`, `BlockUI`, `Multi-Piston`, `Domum Ornamentum`) |
-| **MCA Reborn** | `7.7.36` or `7.8.0-beta.1`+ | Supports both legacy `7.7.36` and `7.8.0-beta.1+` automatically |
+| **MCA Reborn** | `7.7.36` through `7.8.1`+ | Supports `7.7.36`, `7.8.0-beta.x`, and `7.8.1+` automatically |
 
 ### Minecraft 1.20.1 (Forge)
 | Mod | Required Version | Note |
@@ -88,7 +89,7 @@ Rather than running as two disconnected systems, this mod builds a bidirectional
 | **Minecraft** | `1.20.1` | Java Edition (Java 17) |
 | **Forge** | `47.3.0`+ | Mod Loader |
 | **MineColonies** | `1.20.1-1.1.x` | Plus dependencies (`Structurize`, `BlockUI`, `Multi-Piston`, `Domum Ornamentum`) |
-| **MCA Reborn** | `7.7.2` or `7.7.3+1.20.1` | Plus `Architectury API` `9.2.x` |
+| **MCA Reborn** | `7.7.2`–`7.7.4+1.20.1` | No Architectury API required on `7.7.x` |
 
 ---
 
@@ -96,8 +97,8 @@ Rather than running as two disconnected systems, this mod builds a bidirectional
 
 1. Install **Minecraft 1.21.1 (NeoForge)** or **Minecraft 1.20.1 (Forge)**.
 2. Place the matching mod JAR along with **MineColonies** and **MCA Reborn** into your `mods` folder:
-   - **1.21.1 NeoForge:** `mcaminecolonies-neoforge-1.21.1-1.0.6.jar`
-   - **1.20.1 Forge:** `mcaminecolonies-forge-1.20.1-1.0.6.jar`
+   - **1.21.1 NeoForge:** `mcaminecolonies-neoforge-1.21.1-1.0.9-Hotfix.jar`
+   - **1.20.1 Forge:** `mcaminecolonies-forge-1.20.1-1.0.9-Hotfix.jar`
 3. Launch the game. Existing and newly spawned colony citizens and huts will automatically synchronize through the bridge.
 
 ---
@@ -107,11 +108,11 @@ Rather than running as two disconnected systems, this mod builds a bidirectional
 ```bash
 # 1.21.1 NeoForge
 ./gradlew build
-# Output: build/libs/mcaminecolonies-neoforge-1.21.1-1.0.6.jar
+# Output: build/libs/mcaminecolonies-neoforge-1.21.1-1.0.9-Hotfix.jar
 
 # 1.20.1 Forge (in the 1.20.1 project directory)
 ./gradlew build
-# Output: build/libs/mcaminecolonies-forge-1.20.1-1.0.6.jar
+# Output: build/libs/mcaminecolonies-forge-1.20.1-1.0.9-Hotfix.jar
 ```
 
 ---

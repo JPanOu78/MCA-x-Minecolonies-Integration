@@ -1,6 +1,7 @@
 package com.mcaminecolonies.mixin.entity;
 
 import com.mcaminecolonies.client.appearance.CitizenAgeState;
+import com.mcaminecolonies.compat.McaEyeCompat;
 import com.mcaminecolonies.data.CitizenMCAData;
 import com.mcaminecolonies.data.CitizenMCAManager;
 import com.mcaminecolonies.data.IMCAEntityCitizen;
@@ -64,12 +65,9 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("mcaminecolonies", "trait_speed_modifier");
 
     static {
-        CDataManager.Builder<AbstractEntityCitizen> builder =
-                VillagerLike.createTrackedData(AbstractEntityCitizen.class);
-        Genetics.createTrackedData(builder);
-        Traits.createTrackedData(builder);
-        VillagerBrain.createTrackedData(builder);
-        MCAMINECOLONIES$DATA_MANAGER = builder.build();
+        // VillagerLike.createTrackedData already registers Genetics, Traits, and VillagerBrain tracked parameters
+        // across both MCA 7.7.36 and 7.8.1+ (avoid duplicate EntityDataAccessor registration).
+        MCAMINECOLONIES$DATA_MANAGER = VillagerLike.createTrackedData(AbstractEntityCitizen.class).build();
     }
 
     @Unique
@@ -110,7 +108,8 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             CitizenMCAData data = CitizenMCAManager.getData(citizen);
             if (data != null) {
                 this.mcaminecolonies$genetics.setGene(Genetics.SKIN, (data.getSkinIndex() + 0.5F) / 5.0F);
-                this.mcaminecolonies$genetics.setGene(Genetics.FACE, (data.getFaceIndex() + 0.5F) / 11.0F);
+                McaEyeCompat.setLegacyFaceGene(this.mcaminecolonies$genetics, (data.getFaceIndex() + 0.5F) / 11.0F);
+                McaEyeCompat.initializeModernEyes(this, data.getEyeTexture(), data.getEyeHeight(), data.getFaceIndex());
                 if (data.getMelanin() > 0.0F) {
                     this.mcaminecolonies$genetics.setGene(Genetics.MELANIN, data.getMelanin());
                 } else if (this.mcaminecolonies$genetics.getGene(Genetics.MELANIN) > 0.0F) {
@@ -296,9 +295,14 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
         return citizen.isBaby() ? AgeState.CHILD : AgeState.ADULT;
     }
 
-    @Override
+    // MCA 7.7.36 .. 7.8.0-beta.5 hook (no @Override so it compiles against MCA 7.8.1 where it was renamed to validateAppearance)
     public void validateClothes() {
         // Prevent MCA from randomly resetting hair style or clothes on reload
+    }
+
+    // MCA 7.8.1+ hook (no @Override so it stays safe across older versions too)
+    public void validateAppearance() {
+        // Prevent MCA from randomly resetting hair style, skin, or clothes on reload
     }
 
     @Override
@@ -361,6 +365,13 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             this.setClothingLocked(locked);
             if (this.getEyeDye() != 0) data.setEyeColor(this.getEyeDye());
             if (this.getEyeLeftDye() != 0) data.setEyeColorLeft(this.getEyeLeftDye());
+            if (McaEyeCompat.HAS_MODERN_EYE_SYSTEM) {
+                net.minecraft.resources.ResourceLocation curEyeTex = McaEyeCompat.getEyeTexture(this);
+                if (curEyeTex != null) {
+                    data.setEyeTexture(curEyeTex.toString());
+                }
+                data.setEyeHeight(McaEyeCompat.getEyeHeightOffset(this));
+            }
             if (this.mcaminecolonies$mcaBrain != null) {
                 data.setMood(this.mcaminecolonies$mcaBrain.getMoodValue());
                 data.setArmorWear(this.mcaminecolonies$mcaBrain.getArmorWear());
@@ -402,6 +413,15 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             tag.putInt("EyeColor", this.getEyeDye());
             tag.putInt("EyeColorLeft", this.getEyeLeftDye());
             tag.putInt("EyeLeftDye", this.getEyeLeftDye());
+            if (McaEyeCompat.HAS_MODERN_EYE_SYSTEM) {
+                net.minecraft.resources.ResourceLocation eyeTex = McaEyeCompat.getEyeTexture(this);
+                if (eyeTex != null) {
+                    tag.putString("EyeTexture", eyeTex.toString());
+                } else if (data.getEyeTexture() != null && !data.getEyeTexture().isBlank()) {
+                    tag.putString("EyeTexture", data.getEyeTexture());
+                }
+                tag.putInt("EyeHeight", McaEyeCompat.getEyeHeightOffset(this));
+            }
             AbstractEntityCitizen citizen = (AbstractEntityCitizen) (Object) this;
             int mcaAge = citizen.isBaby()
                     ? (int) (((float) data.getAge() / (float) CitizenAgeState.ADULT.getMinAge() - 1.0F) * AgeState.getMaxAge())
@@ -576,16 +596,28 @@ public abstract class AbstractEntityCitizenMixin extends PathfinderMob implement
             float faceGene = tag.getFloat("Face");
             int fIdx = (int) Math.min(10.0F, Math.max(0.0F, faceGene * 11.0F));
             data.setFaceIndex(fIdx);
-            if (this.mcaminecolonies$genetics != null) {
-                this.mcaminecolonies$genetics.setGene(Genetics.FACE, (fIdx + 0.5F) / 11.0F);
-            }
+            McaEyeCompat.setLegacyFaceGene(this.mcaminecolonies$genetics, (fIdx + 0.5F) / 11.0F);
         } else if (tag.contains("GeneFace", 99)) {
             float faceGene = tag.getFloat("GeneFace");
             int fIdx = (int) Math.min(10.0F, Math.max(0.0F, faceGene * 11.0F));
             data.setFaceIndex(fIdx);
-            if (this.mcaminecolonies$genetics != null) {
-                this.mcaminecolonies$genetics.setGene(Genetics.FACE, (fIdx + 0.5F) / 11.0F);
+            McaEyeCompat.setLegacyFaceGene(this.mcaminecolonies$genetics, (fIdx + 0.5F) / 11.0F);
+        }
+
+        if (tag.contains("EyeTexture", 8)) {
+            String et = tag.getString("EyeTexture");
+            if (!et.isBlank()) {
+                data.setEyeTexture(et);
+                net.minecraft.resources.ResourceLocation parsed = net.minecraft.resources.ResourceLocation.tryParse(et);
+                if (parsed != null) {
+                    McaEyeCompat.setEyeTexture(this, parsed);
+                }
             }
+        }
+        if (tag.contains("EyeHeight", 99)) {
+            int eh = tag.getInt("EyeHeight");
+            data.setEyeHeight(eh);
+            McaEyeCompat.setEyeHeightOffset(this, eh);
         }
 
         if (tag.contains("Melanin", 99)) {

@@ -1,6 +1,7 @@
 package com.mcaminecolonies.mixin.entity;
 
 import com.mcaminecolonies.client.appearance.CitizenAgeState;
+import com.mcaminecolonies.compat.McaEyeCompat;
 import com.mcaminecolonies.data.CitizenMCAData;
 import com.mcaminecolonies.data.CitizenMCAManager;
 import com.mcaminecolonies.data.IMCAEntityCitizen;
@@ -108,6 +109,15 @@ public abstract class EntityCitizenMixin {
             tag.putInt("EyeDye", vl.getEyeDye());
             tag.putInt("EyeColorLeft", vl.getEyeLeftDye());
             tag.putInt("EyeLeftDye", vl.getEyeLeftDye());
+            if (McaEyeCompat.HAS_MODERN_EYE_SYSTEM) {
+                net.minecraft.resources.ResourceLocation eyeTex = McaEyeCompat.getEyeTexture(vl);
+                if (eyeTex != null) {
+                    tag.putString("EyeTexture", eyeTex.toString());
+                } else if (cData != null && cData.getEyeTexture() != null && !cData.getEyeTexture().isBlank()) {
+                    tag.putString("EyeTexture", cData.getEyeTexture());
+                }
+                tag.putInt("EyeHeight", McaEyeCompat.getEyeHeightOffset(vl));
+            }
         }
     }
 
@@ -357,9 +367,36 @@ public abstract class EntityCitizenMixin {
                             data.setHemoglobin(hGene);
                             vl.getGenetics().setGene(Genetics.HEMOGLOBIN, hGene);
                         }
-                        float fGene = tag.contains("GeneFace", 99) ? tag.getFloat("GeneFace") : (tag.contains("Face", 99) ? tag.getFloat("Face") : vl.getGenetics().getGene(Genetics.FACE));
-                        data.setFaceIndex((int) Math.min(10.0F, Math.max(0.0F, fGene * 11.0F)));
-                        vl.getGenetics().setGene(Genetics.FACE, fGene);
+                        if (tag.contains("EyeTexture", 8)) {
+                            String et = tag.getString("EyeTexture");
+                            if (!et.isBlank()) {
+                                data.setEyeTexture(et);
+                                net.minecraft.resources.ResourceLocation parsed = net.minecraft.resources.ResourceLocation.tryParse(et);
+                                if (parsed != null) {
+                                    McaEyeCompat.setEyeTexture(vl, parsed);
+                                }
+                            }
+                        } else if (McaEyeCompat.HAS_MODERN_EYE_SYSTEM) {
+                            net.minecraft.resources.ResourceLocation curEye = McaEyeCompat.getEyeTexture(vl);
+                            if (curEye != null) {
+                                data.setEyeTexture(curEye.toString());
+                            }
+                        }
+                        if (tag.contains("EyeHeight", 99)) {
+                            int eh = tag.getInt("EyeHeight");
+                            data.setEyeHeight(eh);
+                            McaEyeCompat.setEyeHeightOffset(vl, eh);
+                        } else if (McaEyeCompat.HAS_MODERN_EYE_SYSTEM) {
+                            data.setEyeHeight(McaEyeCompat.getEyeHeightOffset(vl));
+                        }
+
+                        float fGene = tag.contains("GeneFace", 99)
+                                ? tag.getFloat("GeneFace")
+                                : (tag.contains("Face", 99) ? tag.getFloat("Face") : McaEyeCompat.getLegacyFaceGene(vl.getGenetics()));
+                        if (fGene >= 0.0F) {
+                            data.setFaceIndex((int) Math.min(10.0F, Math.max(0.0F, fGene * 11.0F)));
+                            McaEyeCompat.setLegacyFaceGene(vl.getGenetics(), fGene);
+                        }
 
                         float bGene = tag.contains("GeneBreast", 99) ? tag.getFloat("GeneBreast") : (tag.contains("Breast", 99) ? tag.getFloat("Breast") : vl.getGenetics().getGene(Genetics.BREAST));
                         data.setBreast(bGene);

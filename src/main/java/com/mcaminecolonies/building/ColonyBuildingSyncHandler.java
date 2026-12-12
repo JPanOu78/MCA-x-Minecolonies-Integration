@@ -34,6 +34,7 @@ import java.util.UUID;
 public final class ColonyBuildingSyncHandler {
 
     private static final int VILLAGE_ID_OFFSET = 10000;
+    public static final int COLONY_HUT_ID_OFFSET = 100000;
 
     private static final boolean IS_MCA_780 = detectMca780();
 
@@ -288,6 +289,64 @@ public final class ColonyBuildingSyncHandler {
         return village != null && village.getId() >= VILLAGE_ID_OFFSET;
     }
 
+    /**
+     * Checks whether the given world position lies inside any MineColonies hut schematic bounding box
+     * in the specified colony. Returns false when the player is in a custom non-MineColonies building.
+     */
+    public static boolean isInsideMineColoniesHut(IColony colony, BlockPos pos) {
+        if (colony == null || pos == null || colony.getServerBuildingManager() == null) {
+            return false;
+        }
+        for (IBuilding b : colony.getServerBuildingManager().getBuildings().values()) {
+            if (b == null) {
+                continue;
+            }
+            Tuple<BlockPos, BlockPos> corners = resolveBuildingCorners(b);
+            if (corners == null || corners.getA() == null || corners.getB() == null) {
+                continue;
+            }
+            BlockPos cA = corners.getA();
+            BlockPos cB = corners.getB();
+            int minX = Math.min(cA.getX(), cB.getX()) - 1;
+            int minY = Math.min(cA.getY(), cB.getY()) - 2;
+            int minZ = Math.min(cA.getZ(), cB.getZ()) - 1;
+            int maxX = Math.max(cA.getX(), cB.getX()) + 1;
+            int maxY = Math.max(cA.getY(), cB.getY()) + 2;
+            int maxZ = Math.max(cA.getZ(), cB.getZ()) + 1;
+            if (pos.getX() >= minX && pos.getX() <= maxX
+                    && pos.getY() >= minY && pos.getY() <= maxY
+                    && pos.getZ() >= minZ && pos.getZ() <= maxZ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Removes only MineColonies-synced huts (ID >= COLONY_HUT_ID_OFFSET) from the MCA Village,
+     * preserving all custom player-added MCA buildings and rooms (ID < COLONY_HUT_ID_OFFSET).
+     */
+    public static void clearColonySyncedHuts(Village village) {
+        if (village == null) {
+            return;
+        }
+        java.util.List<Integer> hutStructureIds = new java.util.ArrayList<>();
+        for (Integer id : village.getStructures().keySet()) {
+            if (id != null && id >= COLONY_HUT_ID_OFFSET) {
+                hutStructureIds.add(id);
+            }
+        }
+        for (Integer id : hutStructureIds) {
+            try {
+                village.removeStructure(id);
+            } catch (Throwable ignored) {
+                village.getStructures().remove(id);
+            }
+        }
+        village.getBuildings().keySet().removeIf(id -> id != null && id >= COLONY_HUT_ID_OFFSET);
+        village.getStructures().keySet().removeIf(id -> id != null && id >= COLONY_HUT_ID_OFFSET);
+    }
+
     public static IColony getColonyForVillage(Village village, ServerLevel level) {
         if (!isColonyVillage(village) || level == null) {
             return null;
@@ -398,13 +457,12 @@ public final class ColonyBuildingSyncHandler {
         Village village = getOrCreateColonyVillage(colony, level);
         village.setName(colony.getName());
 
-        // Refresh buildings and structures
-        village.getBuildings().clear();
-        village.getStructures().clear();
+        // Refresh ONLY MineColonies-synced huts (ID >= COLONY_HUT_ID_OFFSET) so custom player MCA buildings are preserved
+        clearColonySyncedHuts(village);
 
         if (colony.getServerBuildingManager() != null) {
             Map<BlockPos, IBuilding> buildings = colony.getServerBuildingManager().getBuildings();
-            int buildingId = 1;
+            int buildingId = COLONY_HUT_ID_OFFSET;
             Building townHallBuilding = null;
 
             for (IBuilding b : buildings.values()) {

@@ -68,8 +68,8 @@ dependencies {
     compileOnly "curse.maven:structurize-298744:9017852"
     compileOnly "curse.maven:blockui-522992:8883780"
 
-    // MCA Reborn NeoForge dependency (7.8.0-beta.1+1.21.1)
-    compileOnly files("libs/mca-neoforge-7.8.0-beta.1+1.21.1.jar")
+    // MCA Reborn NeoForge dependency (7.8.1+1.21.1 - compatible at runtime with 7.7.36 through 7.8.1+)
+    compileOnly files("libs/mca-neoforge-7.8.1+1.21.1.jar")
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -103,7 +103,8 @@ tasks.withType(JavaCompile).configureEach {
 
 def targetModDirs = [
     file('C:/Users/Admin/AppData/Roaming/ModrinthApp/profiles/Mod Test/mods'),
-    file('C:/Users/Admin/AppData/Roaming/ModrinthApp/profiles/NeoForge 1.21.1/mods')
+    file('C:/Users/Admin/AppData/Roaming/ModrinthApp/profiles/NeoForge 1.21.1/mods'),
+    file('D:/CurseForge/Instances/Mod Test 1.21.1 Neoforge/mods')
 ]
 
 tasks.register('copyToMods') {
